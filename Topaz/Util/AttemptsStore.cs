@@ -99,12 +99,27 @@ namespace Topaz
             Save();
         }
 
+        private static bool _saveFailed;
+
+        /* Runs inside game patches (level start, every hit): a failed write must not throw
+           into the game, or the editor's Play and the input loop stop halfway. The counts
+           stay in memory and go out with the next write that works. */
         private static void Save()
         {
-            var lines = new List<string>();
-            foreach (var kv in _data)
-                lines.Add(kv.Key + "=" + kv.Value);
-            File.WriteAllLines(FilePath, lines.ToArray());
+            try
+            {
+                var lines = new List<string>();
+                foreach (var kv in _data)
+                    lines.Add(kv.Key + "=" + kv.Value);
+                File.WriteAllLines(FilePath, lines.ToArray());
+                _saveFailed = false;
+            }
+            catch (System.Exception e)
+            {
+                if (_saveFailed) return;
+                _saveFailed = true;
+                TopazLog.Log("Attempts: save failed: " + e.Message);
+            }
         }
     }
 }
