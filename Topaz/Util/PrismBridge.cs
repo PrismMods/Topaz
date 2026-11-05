@@ -31,6 +31,7 @@ namespace Topaz
 
         internal static void Init(string version)
         {
+            try { UseWords(); } catch { }   // Words is new in PrismLib.UI 0.3.12: an older copy stays English
             try
             {
                 // Paths from UMM, not guessed from where the code loaded: under UMMBridge the guess
@@ -513,6 +514,14 @@ namespace Topaz
             try { scope = UseOwnTheme(); } catch { }
             try { return build(); }
             finally { if (scope != null) scope.Dispose(); }
+        }
+
+        // Prism windows in Topaz's language, its own labels from its own table.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void UseWords()
+        {
+            PrismLib.UI.Toolkit.Words.Language = () => Loc.Current == SystemLanguage.Korean ? "ko" : "en";
+            PrismLib.UI.Toolkit.Words.AddTranslator(s => Loc.T(s));
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
