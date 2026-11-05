@@ -20,6 +20,11 @@ REPO="PrismMods/Topaz"
 ZIP_NAME="Topaz.zip"
 DOWNLOAD_URL="https://github.com/$REPO/releases/download/v$VERSION/$ZIP_NAME"
 
+# Ship, and build against, the latest PUBLISHED PrismLib — not whatever dev.sh left in lib/. A
+# build that needs an unreleased PrismLib API fails here, before anything is bumped: release
+# PrismLib first.
+lib/update-prismlib.sh
+
 # Bump version fields in-place.
 echo "$VERSION" > VERSION.txt
 jq --arg v "$VERSION" '.Version = $v' Info.json > Info.json.tmp && mv Info.json.tmp Info.json
@@ -47,6 +52,9 @@ cp Topaz/bin/Debug/Topaz.dll "$STAGE/Topaz/"
 # Ships with the mod: PrismLib.UI is an ordinary dependency (the UI half needs no shared
 # instance). Leaving it out makes the released build fail to load its update toast.
 cp lib/PrismLib.UI.dll "$STAGE/Topaz/"
+# The shared half, under a name no loader picks up as a DLL. PrismBootstrap installs it when it is
+# newer than the shared copy, so a first launch needs no network.
+cp lib/PrismLib.dll "$STAGE/Topaz/PrismLib.bundle"
 cp Info.json "$STAGE/Topaz/"
 cp Topaz/Resources/TopazSymbols.ttf Topaz/Resources/TopazSymbols-LICENSE.txt "$STAGE/Topaz/Resources/"
 

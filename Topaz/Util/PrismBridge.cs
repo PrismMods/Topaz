@@ -33,7 +33,12 @@ namespace Topaz
         {
             try
             {
-                if (!PrismLib.Bootstrap.PrismBootstrap.Ensure(TopazLog.Log, new Version(0, 3, 9))) return;
+                // Paths from UMM, not guessed from where the code loaded: under UMMBridge the guess
+                // put PrismLib in steamapps/. The bundle is the PrismLib.dll release.sh ships.
+                string mod = (MainClass.ModPath ?? "").TrimEnd('/', '\\');
+                if (!PrismLib.Bootstrap.PrismBootstrap.Ensure(TopazLog.Log, new Version(0, 3, 9),
+                        mod.Length > 0 ? System.IO.Path.GetDirectoryName(mod) : null,
+                        mod.Length > 0 ? System.IO.Path.Combine(mod, PrismLib.Bootstrap.PrismBootstrap.BundleName) : null)) return;
                 Wire(version);
                 Available = true;
             }
