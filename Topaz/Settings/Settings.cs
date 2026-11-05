@@ -753,17 +753,23 @@ namespace Topaz
         public float UiScale = 1.0f;
         public string UiFontName = "Paperlogy-4Regular";
         public bool UiAccentCustom = false;
-        // Soft-red preset out of the box (the "Default" profile = these class defaults);
-        // the "Azure" built-in profile restores the classic periwinkle.
-        public float UiAccentR = 0.886f;
-        public float UiAccentG = 0.404f;
-        public float UiAccentB = 0.427f;
+        // Amber out of the box, the topaz the mod is named for (the "Default" profile = these class
+        // defaults); the "Azure" built-in profile restores the classic periwinkle. Sapphire is blue and
+        // Quartz red, so each mod's windows say whose they are.
+        public float UiAccentR = 0.957f;
+        public float UiAccentG = 0.694f;
+        public float UiAccentB = 0.345f;
         // Panel dimensions are saved across sessions; position is not (always re-centered).
         public float UiPanelWidth = 840f;
         public float UiPanelHeight = 540f;
 
         public void EnsureDefaults()
         {
+            // Nov 5: Topaz's accent is amber now — migrate settings still on the old soft-red default.
+            if (System.Math.Abs(UiAccentR - 0.886f) < 0.005f
+                && System.Math.Abs(UiAccentG - 0.404f) < 0.005f
+                && System.Math.Abs(UiAccentB - 0.427f) < 0.005f)
+            { UiAccentR = 0.957f; UiAccentG = 0.694f; UiAccentB = 0.345f; }
             if (ProgressGradient == null || ProgressGradient.Stops.Count == 0)
                 ProgressGradient = MakeProgressDefault();
             if (AccGradient == null || AccGradient.Stops.Count == 0)
