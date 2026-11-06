@@ -501,7 +501,7 @@ namespace Topaz
             {
                 if (_debug != null) return;
                 WireWindowStore();
-                UI.Theme.PushTokens();   // of this mod's palette only the accent reaches a Prism window (X6); the suite skin dresses the rest
+                UI.Theme.PushTokens();   // of this mod's palette only the accent reaches a Prism window; the suite skin dresses the rest
                 PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
                 _debug = Wearing(() => new DebugPanel("Prism · Debug", DebugTabs));
                 if (Available) UseSharedMatcher(_debug);
