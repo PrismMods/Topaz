@@ -437,6 +437,7 @@ RELEASE_NOTES_kr.md
 # Fetched by lib/update-prismlib.sh; never edited here
 lib/PrismLib.dll
 lib/PrismLib.UI.dll
+lib/Facet.*.dll
 
 # Fetched by release-linux.sh
 lib/linux/
