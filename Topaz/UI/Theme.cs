@@ -183,7 +183,7 @@ namespace Topaz.UI
         private static void SyncPrism()
         {
             var t = _prism as PrismLib.UI.Toolkit.Theme ?? new PrismLib.UI.Toolkit.Theme();
-            t.CopyFrom(PrismLib.UI.Toolkit.Theme.Default);   // Default is the Tokens just pushed
+            t.CopyFrom(PrismLib.UI.Toolkit.Theme.Default);   // Default is the Tokens just pushed; Prism windows take only the accent from it (X6)
             _prism = t;
         }
     }
