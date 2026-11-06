@@ -25,7 +25,7 @@ DOWNLOAD_URL="https://github.com/$REPO/releases/download/v$VERSION/$ZIP_NAME"
 # PrismLib first.
 lib/update-prismlib.sh
 # Checked before anything is bumped: the zip ships Facet beside PrismLib.UI, and the feed may not carry it yet.
-[ -f lib/Facet.0.1.dll ] || { echo "lib/Facet.0.1.dll is missing: the PrismLib feed has no Facet yet (on a dev machine PrismLib's ./dev.sh puts one here). Nothing was bumped." >&2; exit 1; }
+[ -f lib/Facet.0.2.dll ] || { echo "lib/Facet.0.2.dll is missing: the PrismLib feed has no Facet yet (on a dev machine PrismLib's ./dev.sh puts one here). Nothing was bumped." >&2; exit 1; }
 
 # Bump version fields in-place.
 echo "$VERSION" > VERSION.txt
@@ -53,7 +53,7 @@ mkdir -p "$STAGE/Topaz/Resources"
 cp Topaz/bin/Debug/Topaz.dll "$STAGE/Topaz/"
 # Ships with the mod: PrismLib.UI is an ordinary dependency (the UI half needs no shared
 # instance). Leaving it out makes the released build fail to load its update toast.
-cp lib/PrismLib.UI.dll lib/Facet.0.1.dll "$STAGE/Topaz/"
+cp lib/PrismLib.UI.dll lib/Facet.0.2.dll "$STAGE/Topaz/"
 # The shared half, under a name no loader picks up as a DLL. PrismBootstrap installs it when it is
 # newer than the shared copy, so a first launch needs no network.
 cp lib/PrismLib.dll "$STAGE/Topaz/PrismLib.bundle"

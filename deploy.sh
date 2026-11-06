@@ -6,14 +6,14 @@ MODS_DIR="$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fi
 # Compile-time reference only — the copy the game runs is installed by PrismBootstrap. Fetched
 # rather than committed so the checked-in tree never disagrees with the published release.
 [ -f "$(dirname "$0")/lib/PrismLib.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
-[ -f "$(dirname "$0")/lib/PrismLib.UI.dll" ] && [ -f "$(dirname "$0")/lib/Facet.0.1.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
-[ -f "$(dirname "$0")/lib/Facet.0.1.dll" ] || { echo "lib/Facet.0.1.dll is missing. On a dev machine PrismLib's ./dev.sh puts it here (its tools/update-facet.sh refreshes only PrismLib's lib/); otherwise it comes with the next PrismLib release, through lib/update-prismlib.sh." >&2; exit 1; }
+[ -f "$(dirname "$0")/lib/PrismLib.UI.dll" ] && [ -f "$(dirname "$0")/lib/Facet.0.2.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
+[ -f "$(dirname "$0")/lib/Facet.0.2.dll" ] || { echo "lib/Facet.0.2.dll is missing. On a dev machine PrismLib's ./dev.sh puts it here (its tools/update-facet.sh refreshes only PrismLib's lib/); otherwise it comes with the next PrismLib release, through lib/update-prismlib.sh." >&2; exit 1; }
 
 xbuild Topaz.sln > /dev/null
 
 mkdir -p "$MODS_DIR/Resources"
 cp Topaz/bin/Debug/Topaz.dll "$MODS_DIR/"
-cp lib/PrismLib.UI.dll lib/Facet.0.1.dll "$MODS_DIR/"
+cp lib/PrismLib.UI.dll lib/Facet.0.2.dll "$MODS_DIR/"
 cp lib/PrismLib.dll "$MODS_DIR/PrismLib.bundle"   # as release.sh ships it
 # UMM's ParseVersion strips non-digits from each dotted piece and Int32.Parses it, so
 # "1.3.5-b1" is fine (-> 1.3.51) but a piece with NO digit ("dev") throws and the mod is
