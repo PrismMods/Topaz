@@ -24,6 +24,8 @@ DOWNLOAD_URL="https://github.com/$REPO/releases/download/v$VERSION/$ZIP_NAME"
 # build that needs an unreleased PrismLib API fails here, before anything is bumped: release
 # PrismLib first.
 lib/update-prismlib.sh
+# Checked before anything is bumped: the zip ships Facet beside PrismLib.UI, and the feed may not carry it yet.
+[ -f lib/Facet.0.1.dll ] || { echo "lib/Facet.0.1.dll is missing: the PrismLib feed has no Facet yet (on a dev machine PrismLib's ./dev.sh puts one here). Nothing was bumped." >&2; exit 1; }
 
 # Bump version fields in-place.
 echo "$VERSION" > VERSION.txt
