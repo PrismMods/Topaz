@@ -12,7 +12,7 @@ xbuild Topaz.sln > /dev/null
 
 mkdir -p "$MODS_DIR/Resources"
 cp Topaz/bin/Debug/Topaz.dll "$MODS_DIR/"
-cp lib/PrismLib.UI.dll "$MODS_DIR/"
+cp lib/PrismLib.UI.dll lib/Facet.0.1.dll "$MODS_DIR/"
 cp lib/PrismLib.dll "$MODS_DIR/PrismLib.bundle"   # as release.sh ships it
 # UMM's ParseVersion strips non-digits from each dotted piece and Int32.Parses it, so
 # "1.3.5-b1" is fine (-> 1.3.51) but a piece with NO digit ("dev") throws and the mod is
