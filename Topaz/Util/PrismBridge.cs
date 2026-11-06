@@ -540,8 +540,8 @@ namespace Topaz
            "Effective BPM" in the debug window exactly as it does in a settings search. Injected
            rather than referenced, because PrismLib.UI must not depend on PrismLib.dll — the UI half
            ships with the mod and has to work when the other one never installed. */
-        /* Built inside this mod's scheme (UI.Theme.PrismTheme), so the window keeps its colours while
-           another mod's are open. Theme is newer than PrismLib.UI 0.3.10: with an older copy loaded the
+        /* Built inside this mod's scheme (UI.Theme.PrismTheme: the suite skin plus this mod's accent), so
+           the window keeps its accent while another mod's are open. Theme is newer than PrismLib.UI 0.3.10: with an older copy loaded the
            panel is still built, in Tokens. */
         private static T Wearing<T>(Func<T> build)
         {
