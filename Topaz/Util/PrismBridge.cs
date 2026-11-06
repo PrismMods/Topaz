@@ -158,10 +158,22 @@ namespace Topaz
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void TickGuardsShared() => PrismLib.Guards.Tick();
 
+        // PrismLib's animation duration -> every Facet window's speed. Both calls are newer than a PrismLib
+        // or PrismLib.UI another mod may have loaded: one miss stops it for the session.
+        private static bool _animGone;
+        internal static void TickAnim()
+        {
+            if (_animGone || !Available) return;
+            try { SetAnim(AnimMs()); } catch (Exception) { _animGone = true; }
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)] private static int AnimMs() => PrismLib.Prism.AnimDuration;
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void SetAnim(int ms) => PrismLib.UI.Toolkit.Anim.Duration = ms;
+
         internal static void TickDebug()
         {
             TickGuards();
             PrismLib.UI.Toolkit.FpsCounter.Tick(Available && FpsShown());
+            TickAnim();
 
             /* Alt+D (debug) and Alt+P (Prism settings), the same in every Prism mod. Alt is the Prism
                modifier: the game and its editor use Ctrl chords (Ctrl+S saves the level), never Alt.
