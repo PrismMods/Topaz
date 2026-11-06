@@ -358,7 +358,6 @@ namespace Topaz
                     WireWindowStore();
                     UI.Theme.PushTokens();
                     PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
-                    if (Available) UseSharedScorer();
                     _menu = Wearing(() => new SettingsPanel("Topaz", () => UI.Prism.PrismMenu.Build()));
                     _menu.SetFooter("Ctrl + T to open or close", _version);
                 }
@@ -366,10 +365,6 @@ namespace Topaz
             }
             catch (Exception e) { TopazLog.Log("[prism] Topaz menu FAILED: " + e); }
         }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void UseSharedScorer()
-            => PrismLib.UI.Toolkit.SearchIndex.Scorer = (text, q) => PrismLib.Search.Score(text, q);
 
         internal static void ToggleSettings()
         {
@@ -391,8 +386,6 @@ namespace Topaz
                 WireWindowStore();
                 PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
                 _settings = Wearing(() => new SettingsPanel("Prism · Settings", SettingRows));
-                _settings.Matcher = (r, q) => PrismLib.Search.ScoreAny(q, r.Label, r.Group, r.Page, r.Owner)
-                                              != PrismLib.Search.NoMatch;
                 // Same as the debug window: the OS font reads better than the game's display face.
             }
             catch (Exception e) { TopazLog.Log("[prism] settings window build FAILED: " + e); }
