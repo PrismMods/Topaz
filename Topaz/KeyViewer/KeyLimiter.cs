@@ -846,10 +846,10 @@ namespace Topaz
         private static bool PrismChordHeld =>
             Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
 
-        // KeyCode.T stays readable so Ctrl+T still closes the panel.
+        // Alt+T, which closes the panel, reads through as an Alt chord.
         private static void GetKeyDownPostfix(KeyCode key, ref bool __result)
         {
-            if (__result && !RawReadExempt && key != KeyCode.T && !PrismChordHeld && BlockInputs) __result = false;
+            if (__result && !RawReadExempt && !PrismChordHeld && BlockInputs) __result = false;
         }
 
         /* While the menu is open, no hits register — same gate as the GetMain block. The

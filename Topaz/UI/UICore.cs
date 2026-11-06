@@ -152,7 +152,7 @@ namespace Topaz.UI
                 ApplyScale(_settings.UiScale);
                 PrewarmGlyphs();
                 _canvasGo.SetActive(false);
-                TopazLog.Log("[UI] Initialized — hotkey Ctrl+T armed");
+                TopazLog.Log("[UI] Initialized — hotkey Alt+T armed");
             }
             catch (Exception ex)
             {
@@ -576,8 +576,10 @@ namespace Topaz.UI
         public static void HandleUpdate()
         {
             if (_canvasGo == null) return;
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            if (ctrl && Input.GetKeyDown(KeyCode.T)) Toggle();
+            // Alt+T, with the Prism chords (Alt+P settings, Alt+D debug). Through PrismBridge's
+            // MacKeys wrappers: Unity drops letters while Option is held on macOS.
+            bool alt = PrismBridge.KeyHeld(KeyCode.LeftAlt) || PrismBridge.KeyHeld(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
+            if (PrismBridge.KeyDown(KeyCode.T) && alt) Toggle();
         }
 
         public static void Toggle() { if (_isOpen) Close(); else Open(); }

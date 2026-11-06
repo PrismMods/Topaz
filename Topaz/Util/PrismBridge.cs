@@ -64,9 +64,9 @@ namespace Topaz
             PrismLib.Keys.KeyName = i => ((KeyCode)i).ToString();
             // So the other mods' scroll-zoom and click handling can stand down over our panels.
             me.ReportPointerOverUi(() => UI.UICore.IsOpen);
-            me.BindKey("SettingsPanel", (int)KeyCode.T, PrismLib.KeyMods.Ctrl, "Open the settings panel");
+            me.BindKey("SettingsPanel", (int)KeyCode.T, PrismLib.KeyMods.Alt, "Open the settings panel");
             me.BindKey("DebugPanel", (int)KeyCode.D, PrismLib.KeyMods.Alt, "Open the debug panel");
-            me.BindKey("SettingsPanelPrism", (int)KeyCode.S, PrismLib.KeyMods.Alt, "Open the Prism settings panel");
+            me.BindKey("SettingsPanelPrism", (int)KeyCode.P, PrismLib.KeyMods.Alt, "Open the Prism settings panel");
 
             // What this mod contributes to the shared debug window. Pulled, never pushed: the
             // delegates only run while someone is looking at that tab.
@@ -124,7 +124,7 @@ namespace Topaz
 
         // ── shared debug window ──────────────────────────────────────────────
 
-        /* Ctrl+Shift+D, the SAME chord in every Prism mod, because the window itself is shared: it
+        /* Alt+D, the SAME chord in every Prism mod, because the window itself is shared: it
            shows every registered mod's log and fields, not just this one's. Both mods poll the
            chord; the StateKey.DebugPanel claim decides which one actually draws, so the user gets
            one window instead of two identical ones.
@@ -163,15 +163,12 @@ namespace Topaz
             TickGuards();
             PrismLib.UI.Toolkit.FpsCounter.Tick(Available && FpsShown());
 
-            /* Alt+Shift+D and Alt+Shift+S. Ctrl+Shift+D and Ctrl+Shift+P stay as fallbacks;
-               Ctrl+Shift+S is the editor's Save and is deliberately not one of them. Read before any
-               early return: on macOS the letter's edge comes from KeyDown's per-frame poll. */
-            bool alt = (KeyHeld(KeyCode.LeftAlt) || KeyHeld(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr))
-                    && (KeyHeld(KeyCode.LeftShift) || KeyHeld(KeyCode.RightShift));
-            bool sDown = KeyDown(KeyCode.S), dDown = KeyDown(KeyCode.D);
-            bool fallback = (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
-                          || Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand))
-                         && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+            /* Alt+D (debug) and Alt+P (Prism settings), the same in every Prism mod. Alt is the Prism
+               modifier: the game and its editor use Ctrl chords (Ctrl+S saves the level), never Alt.
+               Read before any early return: on macOS the letter's edge comes from KeyDown's
+               per-frame poll, because Unity drops letters while Option is held. */
+            bool alt = KeyHeld(KeyCode.LeftAlt) || KeyHeld(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
+            bool pDown = KeyDown(KeyCode.P), dDown = KeyDown(KeyCode.D);
             AltDiag(alt);
             TickCapture();
             TickStore();
@@ -205,13 +202,13 @@ namespace Topaz
             // The settings window was still built on its keypress, which is the hitch coming back
             // by another door. Staggered so the two builds never land on the same frame.
             else if (_settings == null && Available && Time.frameCount > 420) BuildSettings();
-            // Alt+S: every Prism mod's settings, drawn from the schema they describe.
-            if ((alt && sDown) || (fallback && Input.GetKeyDown(KeyCode.P))) ToggleSettings();
+            // Alt+P: every Prism mod's settings, drawn from the schema they describe.
+            if (alt && pDown) ToggleSettings();
             if (_settings != null) _settings.Tick();
             if (_menu != null) _menu.Tick();
             // A capture in progress owns the keyboard: do not also open a window with it.
             if (_capture != null) return;
-            if ((alt || fallback) && dDown) ToggleDebug();
+            if (alt && dDown) ToggleDebug();
             if (_debug != null) _debug.Tick();
         }
 
@@ -221,12 +218,12 @@ namespace Topaz
            older copy may be the one loaded; that falls back to Input, where a Mac has only the
            Ctrl+Shift chords. */
         private static bool _noMacKeys;
-        private static bool KeyDown(KeyCode k)
+        internal static bool KeyDown(KeyCode k)
         {
             if (!_noMacKeys) try { return MacKeyDown(k); } catch (Exception) { _noMacKeys = true; }
             return Input.GetKeyDown(k);
         }
-        private static bool KeyHeld(KeyCode k)
+        internal static bool KeyHeld(KeyCode k)
         {
             if (!_noMacKeys) try { return MacKeyHeld(k); } catch (Exception) { _noMacKeys = true; }
             return Input.GetKey(k);
@@ -347,8 +344,8 @@ namespace Topaz
             catch (Exception e) { TopazLog.Log("[prism] window store unwritable: " + e.Message); }
         }
 
-        /* Topaz's OWN menu, separate from the Prism settings window above. Alt+Shift+S is the
-           library's; this is the mod's, and it is what Ctrl+T will open once every page has moved
+        /* Topaz's OWN menu, separate from the Prism settings window above. Alt+P is the
+           library's; this is the mod's, and it is what Alt+T will open once every page has moved
            across. Its own panel instance, so the two do not fight over one window. */
         private static SettingsPanel _menu;
 
