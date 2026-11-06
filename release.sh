@@ -51,7 +51,7 @@ mkdir -p "$STAGE/Topaz/Resources"
 cp Topaz/bin/Debug/Topaz.dll "$STAGE/Topaz/"
 # Ships with the mod: PrismLib.UI is an ordinary dependency (the UI half needs no shared
 # instance). Leaving it out makes the released build fail to load its update toast.
-cp lib/PrismLib.UI.dll "$STAGE/Topaz/"
+cp lib/PrismLib.UI.dll lib/Facet.0.1.dll "$STAGE/Topaz/"
 # The shared half, under a name no loader picks up as a DLL. PrismBootstrap installs it when it is
 # newer than the shared copy, so a first launch needs no network.
 cp lib/PrismLib.dll "$STAGE/Topaz/PrismLib.bundle"
