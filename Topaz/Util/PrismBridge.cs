@@ -190,10 +190,14 @@ namespace Topaz
 
             /* Undo and redo, only while a Prism window is open so the editor keeps its own Ctrl+Z
                the rest of the time. GetKeyDown on Z is fine here: the chord needs no Alt, so none
-               of the macOS composition that broke Alt+letter applies. */
-            if (PrismLib.UI.Toolkit.Ui.AnyWindowOpen && Input.GetKeyDown(KeyCode.Z)
+               of the macOS composition that broke Alt+letter applies. History is shared by every
+               Prism mod, so exactly one poller may act on a press or one Ctrl+Z undoes two steps:
+               the debug window's owner (Topaz alone without PrismLib), and nobody while a shared
+               layout editor is open, which reads Ctrl+Z itself. */
+            if ((!Available || _ownsDebug) && PrismLib.UI.Toolkit.Ui.AnyWindowOpen && Input.GetKeyDown(KeyCode.Z)
                 && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
-                 || Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand)))
+                 || Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand))
+                && !LayoutEditorOpen())
             {
                 if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
                     PrismLib.UI.Toolkit.History.Redo();
@@ -222,6 +226,17 @@ namespace Topaz
             if (_capture != null) return;
             if (alt && dDown) ToggleDebug();
             if (_debug != null) _debug.Tick();
+        }
+
+        /* PrismLib has no "a layout editor is open" signal, and the editor's host is another mod.
+           Its surface is the UIDocument PrismLib.UI names PrismLayoutEditor, hidden with
+           display:none. Asked only on a Ctrl+Z press. */
+        private static bool LayoutEditorOpen()
+        {
+            foreach (var d in UnityEngine.Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None))
+                if (d.name == "PrismLayoutEditor" && d.rootVisualElement != null
+                    && d.rootVisualElement.style.display.value != UnityEngine.UIElements.DisplayStyle.None) return true;
+            return false;
         }
 
         /* Unity drops some letters' keydowns while Option is held on macOS, depending on the key
