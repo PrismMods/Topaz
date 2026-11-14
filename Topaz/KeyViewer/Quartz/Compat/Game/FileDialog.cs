@@ -83,7 +83,7 @@ public static class FileDialog {
     private static string Unavailable(string what) {
         MainCore.Log.Wrn(
             $"[Compat] {what} is unavailable: this game build ({GameVersion.DisplayRelease}) exposes no "
-            + "native file dialog. Copy the file into the Quartz folder by hand instead.");
+            + "native file dialog. Copy the file into Topaz's mod folder by hand instead.");
         return null;
     }
     private static void Resolve() {

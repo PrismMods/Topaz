@@ -123,3 +123,8 @@ patch topaz-no-quartz-migration Features/KeyViewer/KeyViewerOverlay.cs
 old:         Layout.KvMigration.RunOnce(Conf);
 new:         // Topaz migrates its row presets through KvMigrate; Quartz's one-time migration would save its stock layout first.
 why: Quartz's migration reads the fresh KeyViewer.json's legacy Mode, finds an empty layout and saves its stock one, which Topaz's own migration would then adopt instead of converting the presets.
+
+patch topaz-folder Compat/Game/FileDialog.cs
+old:             + "native file dialog. Copy the file into the Quartz folder by hand instead.");
+new:             + "native file dialog. Copy the file into Topaz's mod folder by hand instead.");
+why: In Topaz the key viewer's files live in Topaz's mod folder, not Quartz's.
