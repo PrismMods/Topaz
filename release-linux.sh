@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build Topaz on Linux against the Steam (native Linux) copy of the game.
-# Usage: ./release-linux.sh             build only (Topaz/bin/Debug/Topaz.dll)
+# Usage: ./release-linux.sh             build only (Topaz/bin/Release/Topaz.dll)
 #        ./release-linux.sh <version>   full release via release.sh, e.g. 1.3.6-b2
 #
 # The csproj points at the macOS install with a MelonLoader layout. On Linux:
@@ -12,6 +12,8 @@
 
 set -e
 cd "$(dirname "$0")"
+
+command -v dotnet > /dev/null || { echo "dotnet SDK not found; Topaz now builds with dotnet" >&2; exit 1; }
 
 ROOT="${ADOFAI_ROOT:-$HOME/.local/share/Steam/steamapps/common/A Dance of Fire and Ice}"
 MANAGED="$ROOT/ADanceOfFireAndIce_Data/Managed"
@@ -44,10 +46,10 @@ if [ -n "$1" ]; then
     exec ./release.sh "$1"
 fi
 
-BUILD_LOG=$(xbuild Topaz.sln "/p:AdofaiManaged=$ADOFAI_MANAGED" "/p:GameRoot=$GAME_ROOT" 2>&1) || true
+BUILD_LOG=$(dotnet build Topaz/Topaz.csproj -c Release "-p:AdofaiManaged=$ADOFAI_MANAGED" "-p:GameRoot=$GAME_ROOT" 2>&1) || true
 if ! grep -q " 0 Error(s)" <<<"$BUILD_LOG"; then
     grep -E "error|Error" <<<"$BUILD_LOG" >&2
     echo "Build failed." >&2
     exit 1
 fi
-echo "Built Topaz/bin/Debug/Topaz.dll"
+echo "Built Topaz/bin/Release/Topaz.dll"

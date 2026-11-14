@@ -36,10 +36,11 @@ jq --arg v "$VERSION" --arg url "$DOWNLOAD_URL" \
 
 # Build. ADOFAI_MANAGED / GAME_ROOT override the csproj's macOS paths (release-linux.sh sets them).
 PROPS=()
-[ -n "$ADOFAI_MANAGED" ] && PROPS+=("/p:AdofaiManaged=$ADOFAI_MANAGED")
-[ -n "$GAME_ROOT" ] && PROPS+=("/p:GameRoot=$GAME_ROOT")
-BUILD_LOG=$(xbuild Topaz.sln "${PROPS[@]}" 2>&1) || true
-# xbuild's exit status is not reliable on every Mono; never zip a stale dll.
+[ -n "$ADOFAI_MANAGED" ] && PROPS+=("-p:AdofaiManaged=$ADOFAI_MANAGED")
+[ -n "$GAME_ROOT" ] && PROPS+=("-p:GameRoot=$GAME_ROOT")
+# Release: optimised, and DEBUG-only self-test code is left out of the shipped dll.
+BUILD_LOG=$(dotnet build Topaz/Topaz.csproj -c Release "${PROPS[@]}" 2>&1) || true
+# Never zip a stale dll: gate on the summary as well as the exit status.
 if ! grep -q " 0 Error(s)" <<<"$BUILD_LOG"; then
     grep -E "error|Error" <<<"$BUILD_LOG" >&2
     echo "Build failed; nothing was packaged." >&2
@@ -50,7 +51,7 @@ fi
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/Topaz/Resources"
-cp Topaz/bin/Debug/Topaz.dll "$STAGE/Topaz/"
+cp Topaz/bin/Release/Topaz.dll "$STAGE/Topaz/"
 # Ships with the mod: PrismLib.UI is an ordinary dependency (the UI half needs no shared
 # instance). Leaving it out makes the released build fail to load its update toast.
 cp lib/PrismLib.UI.dll lib/Facet.0.2.dll "$STAGE/Topaz/"
