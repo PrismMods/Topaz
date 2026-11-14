@@ -354,6 +354,15 @@ def core_lang(m, sha):
     return out
 
 
+def lang_gone(rel, have, want):
+    """lang-missing lines for the keys the old core Lang file has and the new one lacks."""
+    if have is None:
+        return []
+    lang = rel[len("Lang/core."):-len(".json")]
+    gone = set(json.loads(have.decode("utf-8")).get(lang, {})) - set(json.loads(want.decode("utf-8"))[lang])
+    return ["lang-missing %s %s" % (lang, k) for k in sorted(gone)]
+
+
 def load_manifest():
     data = read(MANIFEST)
     if data is None:
@@ -391,6 +400,9 @@ def cmd_sync():
         raise MirrorError("SixLabors.ImageSharp: Quartz %s, Topaz %s" % (qv, tv))
     for rel, data in writes.items():
         dst = os.path.join(MIRROR, rel)
+        if rel.startswith("Lang/core."):
+            for line in lang_gone(rel, read(dst), data):
+                print(line)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if read(dst) != data:
             with open(dst, "wb") as f:
@@ -425,16 +437,14 @@ def cmd_check(strict):
         have = read(os.path.join(MIRROR, rel))
         if have != want:
             bad.append("drift %s" % rel)
-            if have is not None:
-                lang = rel[len("Lang/core."):-len(".json")]
-                gone = set(json.loads(have.decode("utf-8")).get(lang, {})) - set(json.loads(want.decode("utf-8"))[lang])
-                bad += ["lang-missing %s %s" % (lang, k) for k in sorted(gone)]
+            bad += lang_gone(rel, have, want)
     bad += ["extra %s" % rel for rel in extras(m, MIRROR)]
     warn = []
     if head != m.base:
         changed = set(git("diff", "--name-only", m.base, head, "--", Q_PREFIX).split())
         warn += ["upstream-changed %s since %s" % (rel, m.base[:12])
-                 for rel in m.files + [l[0] for l in m.libs] if Q_PREFIX + rel in changed]
+                 for rel in m.files + [l[0] for l in m.libs] + [CORE_LANG_SRC % l for l in CORE_LANGS]
+                 if Q_PREFIX + rel in changed]
     for rel, want in m.libs:
         if not q_exists(head, rel) or sha256(q_show(head, rel)) != want:
             w = "upstream-changed %s since %s" % (rel, m.base[:12])
@@ -517,6 +527,9 @@ def cmd_self_test():
     eq("lang keys", sorted(keys), ["KEY_A", "MOUSE1"])
     eq("core subset", core_subset(keys, {"KEY_A": "A", "OTHER": "O", "0X": ["n"]}, "en-US"),
        '{\n  "en-US": {\n    "KEY_A": "A"\n  }\n}\n')
+    eq("lang gone", lang_gone("Lang/core.en-US.json", b'{"en-US": {"A": "a", "B": "b"}}', b'{"en-US": {"A": "a"}}'),
+       ["lang-missing en-US B"])
+    eq("lang gone none", lang_gone("Lang/core.en-US.json", None, b'{"en-US": {}}'), [])
     eq("set_base", set_base("# c\nbase old\nfile A.cs\n", "new"), "# c\nbase new\nfile A.cs\n")
 
     for f in fails:
