@@ -2,7 +2,8 @@
 # Backs up Topaz's installed folder before an in-game test run and puts it back afterwards.
 #   rig-topaz.sh pre <dir>   md5 list -> <dir>/topaz.md5, copies -> <dir>/topaz-copy/
 #   rig-topaz.sh post <dir>  restore changed files, remove the run's outputs, report the rest
-# TOPAZ_DIR overrides the game's Topaz folder (for the script's own test).
+# TOPAZ_DIR overrides the game's Topaz folder (for the script's own test); the running-game check
+# is then skipped unless TOPAZ_GAME names a process to stand in for the game.
 # Play stats (keycounts.txt, a KeyViewerLayout.json that existed before) are never restored.
 set -euo pipefail
 
@@ -36,6 +37,11 @@ pre)
     echo "topaz: backed up $(wc -l < "$dir/topaz.md5" | tr -d ' ') files to $dir"
     ;;
 post)
+    # Topaz rewrites Settings.xml when the game quits, which would undo the restore.
+    if [ -z "${TOPAZ_DIR:-}" ] || [ -n "${TOPAZ_GAME:-}" ]; then
+        ! pgrep -x "${TOPAZ_GAME:-ADanceOfFireAndIce}" > /dev/null \
+            || { echo "rig-topaz: the game is running; quit it before post" >&2; exit 2; }
+    fi
     [ -f "$dir/topaz.md5" ] || { echo "rig-topaz: no $dir/topaz.md5; run pre first" >&2; exit 2; }
     restored=0; removed=0; unexpected=0
     while IFS= read -r line; do

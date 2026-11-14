@@ -63,4 +63,23 @@ check "clean post exits 0" test "$code" = 0
 check "old layout kept" test "$(cat "$TD/KeyViewerLayout.json")" = '{"a":2}'
 check "clean summary" bash -c "grep -qx 'topaz: restored 0, removed 0' <<< \"\$1\"" _ "$out"
 
+# Scenario 3: post refuses while the game runs (TOPAZ_GAME stands in for its process name).
+TD="$WORK/three/Topaz"; R="$WORK/three/run"
+mkdir -p "$TD"
+echo settings > "$TD/Settings.xml"
+echo 'lvl 3' > "$TD/TopazAttempts.txt"
+TOPAZ_DIR="$TD" bash "$RIG" pre "$R" > /dev/null
+echo migrated > "$TD/Settings.xml"
+echo 'lvl 4' > "$TD/TopazAttempts.txt"
+sleep 30 & game=$!
+set +e
+TOPAZ_DIR="$TD" TOPAZ_GAME=sleep bash "$RIG" post "$R" > /dev/null 2>&1
+code=$?
+set -e
+kill "$game"; wait "$game" 2> /dev/null || true
+check "post exits 2 while the game runs" test "$code" = 2
+check "nothing restored while the game runs" test "$(cat "$TD/Settings.xml")" = migrated
+TOPAZ_DIR="$TD" bash "$RIG" post "$R" > /dev/null
+check "Settings.xml restored after the game quits" test "$(cat "$TD/Settings.xml")" = settings
+
 if [ "$fails" = 0 ]; then echo "rig-topaz test: PASS"; else echo "rig-topaz test: FAIL ($fails)"; exit 1; fi
