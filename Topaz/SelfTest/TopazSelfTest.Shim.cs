@@ -4,6 +4,8 @@ using System.Collections;
 using TopazKv.Compat.Game;
 using TopazKv.Core;
 using TopazKv.Features.Overlay;
+using TopazKv.Game;
+using UnityEngine;
 using KvPrismBridge = TopazKv.Prism.PrismBridge;
 
 namespace Topaz
@@ -48,7 +50,24 @@ namespace Topaz
             Check("kv-shim.exempt", inside && !KeyLimiter.RawReadExempt);
 
             Info("file dialog " + FileDialog.Available);
-            yield break;
+
+            KeyCode got = KeyCode.None;
+            bool cancelled = false;
+            try
+            {
+                KeyCaptureService.Start(k => got = k, () => cancelled = true);
+                HookInput.FakeHeld.Add(KeyCode.Mouse3);
+                for (int i = 0; i < 5 && got == KeyCode.None; i++) yield return null;
+                HookInput.FakeHeld.Clear();
+                Check("kv-shim.capture", got == KeyCode.Mouse3 && !cancelled && !KeyCaptureService.Active, got.ToString());
+
+                got = KeyCode.None;
+                KeyCaptureService.Start(k => got = k, () => cancelled = true);
+                HookInput.FakeHeld.Add(KeyCode.Escape);
+                for (int i = 0; i < 5 && !cancelled; i++) yield return null;
+                Check("kv-shim.capture-cancel", cancelled && got == KeyCode.None && !KeyCaptureService.Active, got.ToString());
+            }
+            finally { HookInput.FakeHeld.Clear(); KeyCaptureService.Cancel(); }
         }
     }
 }

@@ -244,26 +244,7 @@ namespace Topaz.UI.Pages
             get { return _activeCount > 0 || Time.unscaledTime < SwallowClicksUntil; }
         }
 
-        private static readonly KeyCode[] Watched = BuildWatched();
-
-        // Every keyboard KeyCode, not a hand-picked list — a curated one silently drops
-        // whatever it forgot (Menu, keypad, Print…). Filter by name, not by value: the
-        // keycodes are not one contiguous block (F16-F24 sit at 670+, well past the
-        // Mouse/Joystick range at 323-509). Mouse buttons are handled separately below.
-        private static KeyCode[] BuildWatched()
-        {
-            var list = new List<KeyCode>();
-            var seen = new HashSet<KeyCode>();   // Meta/Command/Apple share values
-            foreach (string name in Enum.GetNames(typeof(KeyCode)))
-            {
-                if (name.StartsWith("Mouse") || name.StartsWith("Joystick") || name.StartsWith("Wheel"))
-                    continue;
-                var k = (KeyCode)Enum.Parse(typeof(KeyCode), name);
-                if (k == KeyCode.None) continue;
-                if (seen.Add(k)) list.Add(k);
-            }
-            return list.ToArray();
-        }
+        private static readonly KeyCode[] Watched = TopazKv.Game.KeyCaptureService.Keyboard;
 
         // LMB / RMB are bindable like any other key. Returns true once the click is spoken for.
         private bool TryMouse()

@@ -238,6 +238,7 @@ namespace Topaz
             // input even while a Prism window withholds it from the game.
             PrismLib.UI.Toolkit.InputGate.Exempt(UICore.HandleUpdate);
             UI.UpdateToast.Tick();
+            TopazKv.Game.KeyCaptureService.Tick();
             PrismLib.UI.Toolkit.InputGate.Exempt(PrismBridge.TickDebug);
             if (_patched)
             {
