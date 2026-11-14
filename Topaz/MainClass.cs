@@ -228,6 +228,10 @@ namespace Topaz
 
         private static void Tick()
         {
+#if DEBUG
+            // First, so a later per-frame failure cannot keep the self-test from arming.
+            TopazSelfTest.Tick();
+#endif
             // Our own menu hotkeys and the Prism polls (chords, Escape, undo, wheel) read real
             // input even while a Prism window withholds it from the game.
             PrismLib.UI.Toolkit.InputGate.Exempt(UICore.HandleUpdate);
@@ -251,9 +255,6 @@ namespace Topaz
                 _oldFonts = null;
                 overlay?.DumpDebug("post-font-destroy");
             }
-#if DEBUG
-            TopazSelfTest.Tick();
-#endif
         }
 
         private static bool TryEagerInit()
