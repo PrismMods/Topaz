@@ -1,0 +1,280 @@
+// Mirrored from Quartz (GPL-3.0), Quartz/Features/KeyViewer/KeyViewerOverlay.Input.cs at ed2f5ff9ce77b2b9ae55ad9963bd84a89fbed28d. Authors: see THIRD-PARTY-NOTICES.md. Do not edit: run tools/mirror-quartz-kv.py.
+#nullable enable warnings
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using TopazKv.Core;
+using TopazKv.Game;
+using UnityEngine;
+namespace TopazKv.Features.KeyViewer;
+public static partial class KeyViewerOverlay {
+    private static readonly bool macRuntime = HookInput.IsMacOSRuntime;
+    private static readonly Dictionary<KeyCode, bool> hookFallback = new();
+    private static bool KeyHeld(KeyCode key) {
+        if(key == KeyCode.None) return false;
+        if(macRuntime && HookInput.TryMacPhysicalKeyHeld(key, out bool physical))
+            return physical;
+        try {
+            if(Input.GetKey(key)) return true;
+            if(!macRuntime) {
+                KeyCode twin = NumpadNavTwin(key);
+                if(twin != KeyCode.None && Input.GetKey(twin)) return true;
+            }
+        } catch(Exception e) {
+            Diag.Ignore(e);
+            return false;
+        }
+        return IsHookFallbackKey(key) && HookKeys.Held(key);
+    }
+    private static bool IsHookFallbackKey(KeyCode key) {
+        if(!hookFallback.TryGetValue(key, out bool tracked)) {
+            tracked = HookKeys.Tracked(key);
+            hookFallback[key] = tracked;
+        }
+        return tracked;
+    }
+    private static KeyCode NumpadNavTwin(KeyCode key) => key switch {
+        KeyCode.KeypadEnter => KeyCode.Return,
+        KeyCode.Keypad0 => KeyCode.Insert,
+        KeyCode.Keypad1 => KeyCode.End,
+        KeyCode.Keypad2 => KeyCode.DownArrow,
+        KeyCode.Keypad3 => KeyCode.PageDown,
+        KeyCode.Keypad4 => KeyCode.LeftArrow,
+        KeyCode.Keypad5 => KeyCode.Clear,
+        KeyCode.Keypad6 => KeyCode.RightArrow,
+        KeyCode.Keypad7 => KeyCode.Home,
+        KeyCode.Keypad8 => KeyCode.UpArrow,
+        KeyCode.Keypad9 => KeyCode.PageUp,
+        KeyCode.KeypadPeriod => KeyCode.Delete,
+        _ => KeyCode.None,
+    };
+    private static void RebuildKeyMap() {
+        foreach(List<Box> list in keyMap.Values) list.Clear();
+        pollBoxes.Clear();
+        uncoveredBindings = 0;
+        drainBuffer.Clear();
+        KvInputQueue.Reset();
+        foreach(Box box in boxes) {
+            box.HookCovered = false;
+            box.GhostHookCovered = false;
+            box.LitUntil = 0f;
+            if(box.IsStat || box.Dm == null || box.Dm.IsStat) continue;
+            bool bound = false;
+            if(box.Key != KeyCode.None) {
+                MapKey(box.Key, box);
+                uncoveredBindings++;
+                bound = true;
+            }
+            if(box.Dm.GhostKeyCode != KeyCode.None) {
+                MapKey(box.Dm.GhostKeyCode, box);
+                uncoveredBindings++;
+                bound = true;
+            }
+            if(bound) pollBoxes.Add(box);
+        }
+    }
+    private static void MapKey(KeyCode key, Box box) {
+        if(!keyMap.TryGetValue(key, out List<Box> list)) {
+            list = [];
+            keyMap[key] = list;
+        }
+        if(!list.Contains(box)) list.Add(box);
+    }
+    private static void DrainInputEvents(float frameNow) {
+        if(!KvInputQueue.HookActive) return;
+        if(KvInputQueue.TakeOverflow()) {
+            resyncRequested = true;
+            KvInputQueue.RecoverFromGap();
+        }
+        drainBuffer.Clear();
+        KvInputQueue.Drain(drainBuffer);
+        for(int i = 0; i < drainBuffer.Count; i++) {
+            KvInputQueue.Ev ev = drainBuffer[i];
+            if(!keyMap.TryGetValue((KeyCode)ev.Key, out List<Box> list)) continue;
+            KeyCode key = (KeyCode)ev.Key;
+            for(int b = 0; b < list.Count; b++) {
+                Box box = list[b];
+                box.HookEdgeTime = ev.Time;
+                if(box.Key == key) {
+                    MarkCovered(box, ghost: false);
+                    ApplyPhysicalEdge(box, ev.Down, ev.Time, frameNow);
+                }
+                if(box.Dm != null && box.Dm.GhostKeyCode == key) {
+                    MarkCovered(box, ghost: true);
+                    ApplyGhostEdge(box, ev.Down, ev.Time);
+                }
+            }
+        }
+        drainBuffer.Clear();
+    }
+    private static void MarkCovered(Box box, bool ghost) {
+        if(ghost) {
+            if(box.GhostHookCovered) return;
+            box.GhostHookCovered = true;
+        } else {
+            if(box.HookCovered) return;
+            box.HookCovered = true;
+        }
+        uncoveredBindings--;
+    }
+    private static void PollUncoveredKeys(float now) {
+        bool resync = resyncRequested;
+        resyncRequested = false;
+        bool macBackfill = macRuntime && KvInputQueue.HookActive;
+        if(!resync && !macBackfill && uncoveredBindings <= 0) return;
+        for(int i = 0; i < pollBoxes.Count; i++) {
+            Box box = pollBoxes[i];
+            bool settled = now - box.HookEdgeTime >= MacBackfillGraceSeconds;
+            if(box.Key != KeyCode.None) {
+                if(resync || !box.HookCovered) {
+                    bool pressed = KeyHeld(box.Key);
+                    if(pressed != box.RawPressed) ApplyPhysicalEdge(box, pressed, now, now);
+                } else if(macBackfill && settled && HookInput.TryMacKeyState(box.Key, out bool held)
+                    && held != box.RawPressed) {
+                    ApplyPhysicalEdge(box, held, now, now);
+                }
+            }
+            DmNoteSpec spec = box.Dm;
+            if(spec == null || spec.GhostKeyCode == KeyCode.None) continue;
+            if(resync || !box.GhostHookCovered) {
+                bool ghost = KeyHeld(spec.GhostKeyCode);
+                if(ghost != box.GhostPressed) ApplyGhostEdge(box, ghost, now);
+            } else if(macBackfill && settled && HookInput.TryMacKeyState(spec.GhostKeyCode, out bool ghostHeld)
+                && ghostHeld != box.GhostPressed) {
+                ApplyGhostEdge(box, ghostHeld, now);
+            }
+        }
+    }
+    // SkyHook's macOS HID reader can stop at six held keys; a short grace after each hook edge avoids phantom presses from the window-server backfill.
+    private const float MacBackfillGraceSeconds = 0.05f;
+    private static void ApplyPhysicalEdge(Box box, bool down, float time, float frameNow) {
+        if(down == box.RawPressed) return;
+        box.RawPressed = down;
+        if(!down) {
+            EndDmNoteRain(box, time);
+            return;
+        }
+        RecordDmPress(box, time);
+        BeginDmNoteRain(box, time);
+        float minLit = macRuntime && box.Key == KeyCode.CapsLock
+            ? Mathf.Max(dmMinLitSeconds, MacCapsLockLitSeconds) : dmMinLitSeconds;
+        if(minLit > 0f)
+            box.LitUntil = Mathf.Max(box.LitUntil, Mathf.Max(time, frameNow) + minLit);
+    }
+    // macOS sends Caps Lock press and release together per toggle; the hold itself is invisible.
+    private const float MacCapsLockLitSeconds = 0.1f;
+    private static void ApplyGhostEdge(Box box, bool down, float time) {
+        DmNoteSpec spec = box.Dm;
+        if(spec == null || down == box.GhostPressed) return;
+        box.GhostPressed = down;
+        if(down) {
+            if(Conf.DmNoteEffect && spec.NoteEnabled && box.Rain != null)
+                box.LastGhostRain = SpawnDmRain(box, time, true);
+            return;
+        }
+        if(box.LastGhostRain == null) return;
+        box.LastGhostRain.EndTime = NoteEndTime(box.LastGhostRain.StartTime, time);
+        box.LastGhostRain = null;
+    }
+    private static void SyncHookCoverage() {
+        bool active = KvInputQueue.HookActive;
+        if(!active) KvInputQueue.Discard();
+        if(active == hookWasActive) return;
+        hookWasActive = active;
+        if(active) return;
+        foreach(Box box in boxes) {
+            box.HookCovered = false;
+            box.GhostHookCovered = false;
+        }
+        uncoveredBindings = 0;
+        foreach(Box box in pollBoxes) {
+            if(box.Key != KeyCode.None) uncoveredBindings++;
+            if(box.Dm is { GhostKeyCode: not KeyCode.None }) uncoveredBindings++;
+        }
+    }
+    private static void ResetInputState(float now, bool clearTransientStats) {
+        foreach(Box box in boxes) {
+            bool wasPressed = box.Pressed;
+            bool changed = box.Pressed || box.RawPressed || box.GhostPressed || box.DisplayTargetPressed
+                || box.DelayedNotePending || box.LastRain != null || box.LastGhostRain != null;
+            if(box.LastRain != null) {
+                box.LastRain.EndTime = now;
+                box.LastRain = null;
+            }
+            if(box.LastGhostRain != null) {
+                box.LastGhostRain.EndTime = now;
+                box.LastGhostRain = null;
+            }
+            box.Pressed = false;
+            box.RawPressed = false;
+            box.GhostPressed = false;
+            box.LitUntil = 0f;
+            box.DisplayTargetPressed = false;
+            box.DisplayTargetTime = now;
+            box.DelayedNotePending = false;
+            box.DelayedReleasedBeforeStart = false;
+            box.DelayedDownTime = 0f;
+            box.DelayedStartTime = 0f;
+            box.DelayedReleaseTime = -1f;
+            if(changed) ApplyBoxColors(box);
+            if(wasPressed) RaisePressChanged(box);
+        }
+        if(clearTransientStats) {
+            pressLog.Clear();
+            kpsMax = 0;
+            kpsSum = 0;
+            kpsSamples = 0;
+            nextKpsSample = 0f;
+        }
+    }
+    private static void PrimeInputState(float now) {
+        KvInputQueue.Discard();
+        foreach(Box box in boxes) {
+            if(box.IsStat) continue;
+            bool wasPressed = box.Pressed;
+            bool pressed = KeyHeld(box.Key);
+            bool ghostPressed = false;
+            box.LitUntil = 0f;
+            if(box.Dm != null) {
+                ghostPressed = KeyHeld(box.Dm.GhostKeyCode);
+                box.RawPressed = pressed;
+                box.Pressed = pressed;
+                box.DisplayTargetPressed = pressed;
+                box.DisplayTargetTime = now;
+                box.GhostPressed = ghostPressed;
+                box.DelayedNotePending = false;
+                box.DelayedReleasedBeforeStart = false;
+                box.DelayedReleaseTime = -1f;
+                ApplyBoxColors(box);
+                if(wasPressed != box.Pressed) RaisePressChanged(box);
+                continue;
+            }
+            if(Conf.RainEnabled && box.RainGroup != 0 && box.GhostKey != KeyCode.None)
+                ghostPressed = KeyHeld(box.GhostKey);
+            box.Pressed = pressed;
+            box.GhostPressed = ghostPressed;
+            ApplyBoxColors(box);
+            if(wasPressed != box.Pressed) RaisePressChanged(box);
+        }
+    }
+    private static void EnsureInputPrimed(float now) {
+        if(!inputWasActive) {
+            inputWasActive = true;
+            inputPrimed = false;
+        }
+        if(inputPrimed) return;
+        PrimeInputState(now);
+        inputPrimed = true;
+    }
+    private static void MarkInputInactive(float now, bool clearTransientStats) {
+        KvInputQueue.Discard();
+        tabubActive = false;
+        if(inputWasActive || inputPrimed) ResetInputState(now, clearTransientStats);
+        inputWasActive = false;
+        inputPrimed = false;
+    }
+}

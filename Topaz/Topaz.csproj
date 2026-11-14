@@ -59,4 +59,20 @@
         <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(AdofaiManaged)/UnityEngine.JSONSerializeModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityModManager"><HintPath>$(GameRoot)/UserLibs/UnityModManager.dll</HintPath><Private>False</Private></Reference>
     </ItemGroup>
+    <!-- Quartz's key viewer runtime, mirrored by tools/mirror-quartz-kv.py. -->
+    <ItemGroup>
+        <!-- Not compiled until the Quartz service shim lands; drop this line with it. -->
+        <Compile Remove="KeyViewer/Quartz/**" />
+        <!-- JS runtime: compiled against the vendored DLLs and byte-loaded at run time from these
+             resources by KvJsAssemblies. The names stay Quartz.* because the mirrored code asks for
+             them; both mods load whichever copy comes first, so the versions must match Quartz's. -->
+        <Reference Include="Jint"><HintPath>KeyViewer/Quartz/Features/KeyViewer/libs/Jint.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="Acornima"><HintPath>KeyViewer/Quartz/Features/KeyViewer/libs/Acornima.dll</HintPath><Private>False</Private></Reference>
+        <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Jint.dll" LogicalName="Quartz.KeyViewer.Js.Jint.dll" />
+        <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Acornima.dll" LogicalName="Quartz.KeyViewer.Js.Acornima.dll" />
+        <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/System.Runtime.CompilerServices.Unsafe.dll" LogicalName="Quartz.KeyViewer.Js.System.Runtime.CompilerServices.Unsafe.dll" />
+        <!-- DM Note preset images (WebP/GIF/BMP). -->
+        <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" GeneratePathProperty="true" PrivateAssets="all" />
+        <EmbeddedResource Include="$(PkgSixLabors_ImageSharp)/lib/netstandard2.1/SixLabors.ImageSharp.dll" LogicalName="Quartz.KeyViewer.Js.SixLabors.ImageSharp.dll" />
+    </ItemGroup>
 </Project>
