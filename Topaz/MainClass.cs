@@ -24,6 +24,8 @@ namespace Topaz
         private static Overlay overlay;
         private static KeyViewer keyViewer;
         private static List<FontLoader.FontEntry> availableFonts = new List<FontLoader.FontEntry>();
+        // The mirrored key viewer's font lookups read the same scan.
+        internal static List<FontLoader.FontEntry> AvailableFonts => availableFonts;
         // Retry init on first scene load when koren UMM loaded us before game statics were ready.
         private static bool _deferredApplyPending;
         // Force-reload request (Misc → Debug). Deferred to Tick so the panel isn't rebuilt
@@ -558,7 +560,7 @@ namespace Topaz
             GameFontApplier.SetFonts(gameEntry.TmpFont, titleEntry?.TmpFont);
         }
 
-        private static FontLoader.FontEntry FindFamilyWeight(string family, string weight)
+        internal static FontLoader.FontEntry FindFamilyWeight(string family, string weight)
         {
             if (string.IsNullOrEmpty(weight)) return null;
             bool heaviest = string.Equals(weight, FontLoader.WeightHeaviest, StringComparison.OrdinalIgnoreCase);

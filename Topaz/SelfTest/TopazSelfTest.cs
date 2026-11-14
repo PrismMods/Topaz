@@ -12,6 +12,7 @@ namespace Topaz
         internal static readonly List<(string Name, Func<IEnumerator> Body)> Groups = new List<(string Name, Func<IEnumerator> Body)>
         {
             ("harness", Harness),
+            ("kv-shim", KvShim),
         };
 
         private static IEnumerator Harness()

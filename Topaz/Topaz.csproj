@@ -44,6 +44,7 @@
         <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(AdofaiManaged)/UnityEngine.AssetBundleModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.AudioModule"><HintPath>$(AdofaiManaged)/UnityEngine.AudioModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.CoreModule"><HintPath>$(AdofaiManaged)/UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(AdofaiManaged)/UnityEngine.ImageConversionModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(AdofaiManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(AdofaiManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.InputModule"><HintPath>$(AdofaiManaged)/UnityEngine.InputModule.dll</HintPath><Private>False</Private></Reference>
@@ -61,8 +62,6 @@
     </ItemGroup>
     <!-- Quartz's key viewer runtime, mirrored by tools/mirror-quartz-kv.py. -->
     <ItemGroup>
-        <!-- Not compiled until the Quartz service shim lands; drop this line with it. -->
-        <Compile Remove="KeyViewer/Quartz/**" />
         <!-- JS runtime: compiled against the vendored DLLs and byte-loaded at run time from these
              resources by KvJsAssemblies. The names stay Quartz.* because the mirrored code asks for
              them; both mods load whichever copy comes first, so the versions must match Quartz's. -->
@@ -71,6 +70,9 @@
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Jint.dll" LogicalName="Quartz.KeyViewer.Js.Jint.dll" />
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Acornima.dll" LogicalName="Quartz.KeyViewer.Js.Acornima.dll" />
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/System.Runtime.CompilerServices.Unsafe.dll" LogicalName="Quartz.KeyViewer.Js.System.Runtime.CompilerServices.Unsafe.dll" />
+        <!-- Lang tables read by the shim's KvText: the key viewer's own, then the core keys it uses. WithCulture: core.en-US.json is not a satellite resource. -->
+        <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/Lang/*.json" LogicalName="Topaz.KvLang.%(Filename).json" WithCulture="false" />
+        <EmbeddedResource Include="KeyViewer/Quartz/Lang/core.*.json" LogicalName="Topaz.KvLang.%(Filename).json" WithCulture="false" />
         <!-- DM Note preset images (WebP/GIF/BMP). -->
         <!-- NU1902/NU1903: known advisories of the version pinned to match Quartz; the decoder only reads preset images. -->
         <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" GeneratePathProperty="true" PrivateAssets="all" NoWarn="NU1902;NU1903" />

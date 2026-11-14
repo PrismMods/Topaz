@@ -2,6 +2,7 @@
 """Mirror Quartz's key viewer runtime into Topaz/KeyViewer/Quartz.
 
   sync                  copy + transform every MIRROR.txt entry from Quartz's HEAD; base := HEAD;
+                        write Lang/core.<lang>.json (the core Lang keys the mirrored code names);
                         delete files in the mirror folder that MIRROR.txt does not list
   --check [--strict]    re-transform each file at MIRROR.txt's base and diff against Topaz;
                         report unlisted files as extra
@@ -12,6 +13,7 @@ QUARTZ=<path> overrides the Quartz checkout (default ../Quartz/Quartz-facet from
 Standard library only; run with python3 -I.
 """
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -32,6 +34,11 @@ HEADER = ("// Mirrored from Quartz (GPL-3.0), {path} at {sha}. Authors: see THIR
           "Do not edit: run tools/mirror-quartz-kv.py.")
 IMAGESHARP_RE = re.compile(r'<PackageReference\s+Include="SixLabors\.ImageSharp"\s+Version="([^"]+)"')
 RENAME_RE = re.compile(r'(?<![\w.])Quartz(?=\.)')
+# Core Lang: string literals shaped like Lang keys in mirrored code, copied from Quartz's core tables.
+LANG_KEY_RE = re.compile(r'"([A-Z][A-Z0-9_]{2,})"')
+CORE_LANGS = ["en-US", "ko-KR"]
+CORE_LANG_SRC = "Resource/Export/Lang/%s.json"
+CORE_LANG_DST = "Lang/core.%s.json"
 
 
 class MirrorError(Exception):
@@ -317,8 +324,8 @@ def read(path):
 
 
 def extras(m, root):
-    """Files under root that the manifest does not list (MIRROR.txt and README.md belong to the folder)."""
-    known = set(m.files) | {rel for rel, _ in m.libs} | {"MIRROR.txt", "README.md"}
+    """Files under root that the manifest does not list (MIRROR.txt, README.md and the core Lang belong to the folder)."""
+    known = set(m.files) | {rel for rel, _ in m.libs} | {"MIRROR.txt", "README.md"} | {CORE_LANG_DST % l for l in CORE_LANGS}
     out = []
     for d, _, names in os.walk(root):
         for n in names:
@@ -326,6 +333,25 @@ def extras(m, root):
             if rel not in known and n != ".DS_Store":
                 out.append(rel)
     return sorted(out)
+
+
+def core_subset(keys, table, lang):
+    """The core Lang file: the keys the code names that Quartz's core table has, as a string."""
+    sub = {k: table[k] for k in sorted(keys) if isinstance(table.get(k), str)}
+    return json.dumps({lang: sub}, ensure_ascii=False, indent=2) + "\n"
+
+
+def core_lang(m, sha):
+    """{dst path: bytes} for every core Lang file, built from Quartz at sha."""
+    keys = set()
+    for rel in m.files:
+        if rel.endswith(".cs"):
+            keys |= set(LANG_KEY_RE.findall(q_show(sha, rel).decode("utf-8")))
+    out = {}
+    for lang in CORE_LANGS:
+        table = json.loads(q_show(sha, CORE_LANG_SRC % lang).decode("utf-8-sig"))[lang]
+        out[CORE_LANG_DST % lang] = core_subset(keys, table, lang).encode("utf-8")
+    return out
 
 
 def load_manifest():
@@ -354,6 +380,7 @@ def cmd_sync():
             raise MirrorError("lib %s: Quartz's sha256 %s differs from MIRROR.txt; update the pin on purpose"
                               % (rel, sha256(data)))
         writes[rel] = data
+    writes.update(core_lang(m, head))
     known = set(m.files)
     for p in m.patches:
         if p["file"] not in known:
@@ -394,6 +421,14 @@ def cmd_check(strict):
     for rel, want in m.libs:
         if sha256(read(os.path.join(MIRROR, rel)) or b"") != want:
             bad.append("drift %s" % rel)
+    for rel, want in core_lang(m, m.base).items():
+        have = read(os.path.join(MIRROR, rel))
+        if have != want:
+            bad.append("drift %s" % rel)
+            if have is not None:
+                lang = rel[len("Lang/core."):-len(".json")]
+                gone = set(json.loads(have.decode("utf-8")).get(lang, {})) - set(json.loads(want.decode("utf-8"))[lang])
+                bad += ["lang-missing %s %s" % (lang, k) for k in sorted(gone)]
     bad += ["extra %s" % rel for rel in extras(m, MIRROR)]
     warn = []
     if head != m.base:
@@ -478,6 +513,10 @@ def cmd_self_test():
             os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
             open(os.path.join(d, rel), "w").close()
         eq("extras", extras(mf, d), ["Old.cs", "sub/New.cs"])
+    keys = set(LANG_KEY_RE.findall('a = Tr("KEY_A", "x"); b = "MOUSE1"; c = "Ab"; d = "AB";'))
+    eq("lang keys", sorted(keys), ["KEY_A", "MOUSE1"])
+    eq("core subset", core_subset(keys, {"KEY_A": "A", "OTHER": "O", "0X": ["n"]}, "en-US"),
+       '{\n  "en-US": {\n    "KEY_A": "A"\n  }\n}\n')
     eq("set_base", set_base("# c\nbase old\nfile A.cs\n", "new"), "# c\nbase new\nfile A.cs\n")
 
     for f in fails:

@@ -76,6 +76,30 @@ file Features/KeyViewer/Layout/KvStore.cs
 file Features/KeyViewer/RainManager.cs
 file Features/KeyViewer/RainRenderer.cs
 
+# Support files: pure Quartz helpers the runtime calls
+file Async/MainThread.cs
+file Compat/Game/FileDialog.cs
+file Compat/Game/GameVersion.cs
+file Compat/Game/Refl.Game.cs
+file Compat/Game/Refl.cs
+file Compat/Game/TextCompat.cs
+file Core/Diag.cs
+file Core/OverlayCalibration.cs
+file IO/AtomicFile.cs
+file IO/IOUtils.cs
+file IO/Interface/ISettingsFile.cs
+file IO/SettingsFile.cs
+file Net/NetworkPolicy.cs
+file Overlay/OverlayAnchor.cs
+file Plugins/PluginIdentityResolver.cs
+file Resource/FontExempt.cs
+file Resource/OverlayFontScope.cs
+file Resource/ProceduralTexture.cs
+file UI/Utility/EmptyGraphic.cs
+file UI/Utility/LayoutIds.cs
+file UI/Utility/TMPTextShadow.cs
+file Utility/KeyCodes.cs
+
 # The data
 file Features/KeyViewer/Lang/en-US.json
 file Features/KeyViewer/Lang/ko-KR.json
