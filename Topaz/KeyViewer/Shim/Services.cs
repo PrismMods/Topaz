@@ -93,6 +93,7 @@ namespace TopazKv.Resource
     }
 
     // The procedural rounded shapes of Quartz's SpriteManager, scaled to the screen like Quartz's UI.
+    // Adapted from Quartz (GPL-3.0), Resource/SpriteManager.cs; recheck it against that file on each mirror resync.
     internal sealed class SpriteManager
     {
         private const float CornerUnitsP1024 = 12f;
