@@ -4,7 +4,7 @@
 #   rig-topaz.sh post <dir>  restore changed files, remove the run's outputs, report the rest
 # TOPAZ_DIR overrides the game's Topaz folder (for the script's own test); the running-game check
 # is then skipped unless TOPAZ_GAME names a process to stand in for the game.
-# Play stats (keycounts.txt, a KeyViewerLayout.json that existed before) are never restored.
+# Play stats (keycounts.txt, TopazAttempts.txt, a KeyViewerLayout.json that existed before) are never restored.
 set -euo pipefail
 
 TD="${TOPAZ_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice/UMMMods/Topaz}"
@@ -46,7 +46,7 @@ post)
     restored=0; removed=0; unexpected=0
     while IFS= read -r line; do
         sum=${line%% *}; f=${line#* }
-        case "$f" in keycounts.txt|KeyViewerLayout.json) continue ;; esac
+        case "$f" in keycounts.txt|TopazAttempts.txt|KeyViewerLayout.json) continue ;; esac
         if [ ! -f "$TD/$f" ] || [ "$(sum_of "$TD/$f")" != "$sum" ]; then
             mkdir -p "$TD/$(dirname "$f")"
             cp -p "$dir/topaz-copy/$f" "$TD/$f"
