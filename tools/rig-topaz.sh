@@ -1,0 +1,65 @@
+#!/bin/bash
+# Backs up Topaz's installed folder before an in-game test run and puts it back afterwards.
+#   rig-topaz.sh pre <dir>   md5 list -> <dir>/topaz.md5, copies -> <dir>/topaz-copy/
+#   rig-topaz.sh post <dir>  restore changed files, remove the run's outputs, report the rest
+# TOPAZ_DIR overrides the game's Topaz folder (for the script's own test).
+# Play stats (keycounts.txt, a KeyViewerLayout.json that existed before) are never restored.
+set -euo pipefail
+
+TD="${TOPAZ_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice/UMMMods/Topaz}"
+
+usage() { echo "usage: rig-topaz.sh pre|post <dir>" >&2; exit 2; }
+[ $# = 2 ] || usage
+cmd=$1
+dir=$(mkdir -p "$2" && cd "$2" && pwd)
+[ -d "$TD" ] || { echo "rig-topaz: no Topaz folder at $TD" >&2; exit 2; }
+
+sum_of() { if command -v md5 > /dev/null; then md5 -q "$1"; else md5sum "$1" | cut -d' ' -f1; fi; }
+
+# Relative paths of the files worth backing up. TopazLog.txt is the mod's log: restoring it
+# would only erase the run's evidence.
+files()
+{
+    (cd "$TD" && find . -type f ! -name '*.dll' ! -name '*.cache' ! -name '*.log' \
+        ! -name 'TopazLog*.txt' ! -path './Resources/*' ) | sed 's|^\./||' | sort
+}
+
+case "$cmd" in
+pre)
+    [ ! -e "$dir/topaz.md5" ] || { echo "rig-topaz: $dir/topaz.md5 exists; refusing to overwrite a backup" >&2; exit 2; }
+    mkdir -p "$dir/topaz-copy"
+    { files | grep -v '^selftest' || true; } | while IFS= read -r f; do
+        printf '%s %s\n' "$(sum_of "$TD/$f")" "$f"
+        mkdir -p "$dir/topaz-copy/$(dirname "$f")"
+        cp -p "$TD/$f" "$dir/topaz-copy/$f"
+    done > "$dir/topaz.md5"
+    echo "topaz: backed up $(wc -l < "$dir/topaz.md5" | tr -d ' ') files to $dir"
+    ;;
+post)
+    [ -f "$dir/topaz.md5" ] || { echo "rig-topaz: no $dir/topaz.md5; run pre first" >&2; exit 2; }
+    restored=0; removed=0; unexpected=0
+    while IFS= read -r line; do
+        sum=${line%% *}; f=${line#* }
+        case "$f" in keycounts.txt|KeyViewerLayout.json) continue ;; esac
+        if [ ! -f "$TD/$f" ] || [ "$(sum_of "$TD/$f")" != "$sum" ]; then
+            mkdir -p "$TD/$(dirname "$f")"
+            cp -p "$dir/topaz-copy/$f" "$TD/$f"
+            restored=$((restored + 1))
+        fi
+    done < "$dir/topaz.md5"
+    while IFS= read -r f; do
+        grep -qxF "$f" <(cut -d' ' -f2- "$dir/topaz.md5") && continue
+        case "$f" in
+        KeyViewerLayout.json|KeyViewer.json|*.pre-kv|*.corrupt-*|PrismWindows.txt|\
+        Profiles/*.KeyViewerLayout.json|Profiles/*.KeyViewer.json|Profiles/selftest-*|\
+        DmNote/selftest-*|selftest*)
+            rm -f "$TD/$f"; removed=$((removed + 1)) ;;
+        *)
+            echo "unexpected $f"; unexpected=$((unexpected + 1)) ;;
+        esac
+    done < <(files)
+    echo "topaz: restored $restored, removed $removed"
+    [ "$unexpected" = 0 ] || exit 1
+    ;;
+*) usage ;;
+esac
