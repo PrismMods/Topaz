@@ -16,6 +16,7 @@ namespace Topaz
         public static Settings Settings { get; private set; }
         public static UnityModManager.ModEntry.ModLogger Logger { get; private set; }
         public static string ModPath { get; private set; }
+        internal static string Version => _modEntry?.Info?.Version ?? "?";
         // Bytes reclaimed by the last Resources.UnloadUnusedAssets() on scene unload. -1 = no measurement yet.
         public static long LastUnloadSavingsBytes { get; private set; } = -1;
 
@@ -250,6 +251,9 @@ namespace Topaz
                 _oldFonts = null;
                 overlay?.DumpDebug("post-font-destroy");
             }
+#if DEBUG
+            TopazSelfTest.Tick();
+#endif
         }
 
         private static bool TryEagerInit()
