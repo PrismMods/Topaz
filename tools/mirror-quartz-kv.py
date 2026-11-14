@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Mirror Quartz's key viewer runtime into Topaz/KeyViewer/Quartz.
 
-  sync                  copy + transform every MIRROR.txt entry from Quartz's HEAD; base := HEAD
-  --check [--strict]    re-transform each file at MIRROR.txt's base and diff against Topaz
+  sync                  copy + transform every MIRROR.txt entry from Quartz's HEAD; base := HEAD;
+                        delete files in the mirror folder that MIRROR.txt does not list
+  --check [--strict]    re-transform each file at MIRROR.txt's base and diff against Topaz;
+                        report unlisted files as extra
   --self-test           the script's own fixtures
 
 Quartz is read through git (committed HEAD only), never its working tree.
@@ -314,6 +316,18 @@ def read(path):
         return None
 
 
+def extras(m, root):
+    """Files under root that the manifest does not list (MIRROR.txt and README.md belong to the folder)."""
+    known = set(m.files) | {rel for rel, _ in m.libs} | {"MIRROR.txt", "README.md"}
+    out = []
+    for d, _, names in os.walk(root):
+        for n in names:
+            rel = os.path.relpath(os.path.join(d, n), root).replace(os.sep, "/")
+            if rel not in known and n != ".DS_Store":
+                out.append(rel)
+    return sorted(out)
+
+
 def load_manifest():
     data = read(MANIFEST)
     if data is None:
@@ -354,6 +368,9 @@ def cmd_sync():
         if read(dst) != data:
             with open(dst, "wb") as f:
                 f.write(data)
+    for rel in extras(m, MIRROR):
+        os.remove(os.path.join(MIRROR, rel))
+        print("removed %s" % rel)
     with open(MANIFEST, "w") as f:
         f.write(set_base(text, head))
     print("synced %d files at %s" % (len(writes), head))
@@ -377,6 +394,7 @@ def cmd_check(strict):
     for rel, want in m.libs:
         if sha256(read(os.path.join(MIRROR, rel)) or b"") != want:
             bad.append("drift %s" % rel)
+    bad += ["extra %s" % rel for rel in extras(m, MIRROR)]
     warn = []
     if head != m.base:
         changed = set(git("diff", "--name-only", m.base, head, "--", Q_PREFIX).split())
@@ -454,6 +472,12 @@ def cmd_self_test():
                         "patch p A.cs\nold: a b\nnew: c\nwhy: because\nfile B.json\n")
     eq("manifest", (mf.base, mf.files, mf.libs, mf.patches[0]["old"]),
        ("abc", ["A.cs", "B.json"], [("libs/J.dll", "00")], "a b"))
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        for rel in ["MIRROR.txt", "README.md", "A.cs", "libs/J.dll", "Old.cs", "sub/New.cs"]:
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            open(os.path.join(d, rel), "w").close()
+        eq("extras", extras(mf, d), ["Old.cs", "sub/New.cs"])
     eq("set_base", set_base("# c\nbase old\nfile A.cs\n", "new"), "# c\nbase new\nfile A.cs\n")
 
     for f in fails:
