@@ -346,7 +346,7 @@ public static partial class KeyViewerOverlay {
             };
             if(npk != KeyCode.None) return npk;
         }
-        if(normalized.Length == 6 && normalized.StartsWith("MOUSE", StringComparison.OrdinalIgnoreCase) && normalized[5] >= '1' && normalized[5] <= '5') return KeyCode.Mouse0 + (normalized[5] - '1'); if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
+        if(normalized.Length == 6 && normalized.StartsWith("MOUSE", StringComparison.Ordinal) && normalized[5] >= '1' && normalized[5] <= '5') return KeyCode.Mouse0 + (normalized[5] - '1'); if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
         switch(normalized.ToUpperInvariant()) {
             case "DOT":
             case "PERIOD": return KeyCode.Period;

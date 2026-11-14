@@ -92,8 +92,8 @@ why: GameObject.Find in either mod must never meet the other mod's canvas.
 
 patch dm-mouse Features/KeyViewer/KeyViewerOverlay.DmNoteParsing.cs
 old:         if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
-new:         if(normalized.Length == 6 && normalized.StartsWith("MOUSE", StringComparison.OrdinalIgnoreCase) && normalized[5] >= '1' && normalized[5] <= '5') return KeyCode.Mouse0 + (normalized[5] - '1'); if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
-why: KvKeyNames.ToGlobalKey writes Mouse0..Mouse4 as MOUSE1..MOUSE5, but Enum.TryParse("MOUSE1") gives Mouse1 (the right button).
+new:         if(normalized.Length == 6 && normalized.StartsWith("MOUSE", StringComparison.Ordinal) && normalized[5] >= '1' && normalized[5] <= '5') return KeyCode.Mouse0 + (normalized[5] - '1'); if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
+why: KvKeyNames.ToGlobalKey writes Mouse0..Mouse4 as MOUSE1..MOUSE5, but Enum.TryParse("MOUSE1") gives Mouse1 (the right button). Upper case only: raw names such as "Mouse5" (ToGlobalKeyOrRaw) must still reach Enum.TryParse.
 
 patch topaz-no-quartz-migration Features/KeyViewer/KeyViewerOverlay.cs
 old:         Layout.KvMigration.RunOnce(Conf);
