@@ -72,7 +72,8 @@
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Acornima.dll" LogicalName="Quartz.KeyViewer.Js.Acornima.dll" />
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/System.Runtime.CompilerServices.Unsafe.dll" LogicalName="Quartz.KeyViewer.Js.System.Runtime.CompilerServices.Unsafe.dll" />
         <!-- DM Note preset images (WebP/GIF/BMP). -->
-        <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" GeneratePathProperty="true" PrivateAssets="all" />
+        <!-- NU1902/NU1903: known advisories of the version pinned to match Quartz; the decoder only reads preset images. -->
+        <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" GeneratePathProperty="true" PrivateAssets="all" NoWarn="NU1902;NU1903" />
         <EmbeddedResource Include="$(PkgSixLabors_ImageSharp)/lib/netstandard2.1/SixLabors.ImageSharp.dll" LogicalName="Quartz.KeyViewer.Js.SixLabors.ImageSharp.dll" />
     </ItemGroup>
 </Project>
