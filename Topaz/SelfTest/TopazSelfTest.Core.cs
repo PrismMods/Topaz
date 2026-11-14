@@ -75,7 +75,7 @@ namespace Topaz
             {
                 var group = Groups.FirstOrDefault(g => g.Name == name);
                 if (group.Body == null) { Check(name, false, "unknown group"); continue; }
-                yield return Step(name, group.Body);
+                yield return Step(name, () => Guard(group.Body));
             }
             Write("DONE pass=" + _pass + " fail=" + _fail);
             TopazLog.Log("[selftest] DONE pass=" + _pass + " fail=" + _fail);

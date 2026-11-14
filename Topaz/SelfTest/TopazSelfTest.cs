@@ -8,10 +8,10 @@ namespace Topaz
     internal static partial class TopazSelfTest
     {
         // The check groups, in run order. A marker line names one; an empty marker runs them all.
+        // The runner wraps every body in Guard, so no group needs to restore settings itself.
         internal static readonly List<(string Name, Func<IEnumerator> Body)> Groups = new List<(string Name, Func<IEnumerator> Body)>
         {
-            // Inside Guard so every run also takes and puts back a settings snapshot.
-            ("harness", () => Guard(Harness)),
+            ("harness", Harness),
         };
 
         private static IEnumerator Harness()
