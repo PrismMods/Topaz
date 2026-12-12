@@ -95,10 +95,25 @@ namespace Topaz.UI.Menu
             });
 
             private List<SuiteCategory> _categories;
+            private Background? _logo;
+
+            private static Texture2D LoadLogo()
+            {
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "TopazLogo", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Trilinear };
+                using (var s = typeof(TopazMenu).Assembly.GetManifestResourceStream("Topaz.Logo.png"))
+                using (var m = new System.IO.MemoryStream())
+                {
+                    s.CopyTo(m);
+                    t.LoadImage(m.ToArray(), true);
+                }
+                return t;
+            }
 
             public override Facet.Host Host => _host;
             public override string WindowId => "topaz.menu";
             public override string Title => "Topaz";
+            public override Background? Logo => _logo ?? (_logo = Background.FromTexture2D(LoadLogo()));
+            public override string HubName => null;
             public override string HomePage => "overlay.stats";
             public override float Scale => Mathf.Clamp(S.UiScale, 0.5f, 2f);
             public override bool BlockInput => S.BlockInputsWhileMenuOpen;
