@@ -1,18 +1,34 @@
 #!/bin/bash
 # Build a GitHub release zip and bump every version field that needs to stay in sync.
-# Usage: ./release.sh <version>     e.g. ./release.sh 1.0.1
+# Usage: ./release.sh <version>           e.g. ./release.sh 1.0.1
+#        ./release.sh modlist [version]   list the published release on modlist.org
 #
 # After this finishes:
 #   1. Commit + push the version bumps so the raw Repository.json updates.
 #   2. git tag v<version> && git push --tags
 #   3. Create the GitHub release at tag v<version> and upload the produced zip.
 #      UMM's in-game updater will then see the new version.
+#   4. ./release.sh modlist
 
 set -e
 
 if [ -z "$1" ]; then
     echo "Usage: $0 <version>   (e.g. $0 1.0.1)" >&2
     exit 1
+fi
+
+# modlist.org stores a link to the GitHub zip, so listing a version is a step of its own, run once
+# the release is up. Its changelog is the GitHub release's notes.
+if [ "$1" = modlist ]; then
+    VERSION="${2:-$(cat VERSION.txt)}"
+    URL="https://github.com/PrismMods/Topaz/releases/download/v$VERSION/Topaz.zip"
+    command -v modlist > /dev/null || { echo "The modlist command is missing: cargo install modlist, then modlist auth login." >&2; exit 1; }
+    [[ "$VERSION" != *-* ]] || { echo "v$VERSION is a pre-release and Topaz's listing has only a main branch; nothing was listed." >&2; exit 1; }
+    curl -fsLI -o /dev/null "$URL" || { echo "$URL does not download yet: publish the GitHub release first." >&2; exit 1; }
+    NOTES=$(gh release view "v$VERSION" -R PrismMods/Topaz --json body -q .body)
+    modlist version create "topaz@$VERSION" --branch main --game-version "2.9.8+" \
+        --file "umm=$URL" --changelog-file - <<< "$NOTES"
+    exit
 fi
 
 VERSION="$1"
@@ -83,3 +99,4 @@ echo "Next steps:"
 echo "  git commit -am 'v$VERSION' && git push"
 echo "  git tag v$VERSION && git push --tags"
 echo "  gh release create v$VERSION $ZIP_NAME Bismuth.zip --title 'v$VERSION' --notes-file -"
+echo "  ./release.sh modlist $VERSION"
