@@ -12,17 +12,30 @@ namespace Topaz.UI.Menu
             => new Shape { X = x, Y = y, W = w, H = h, R = r, Line = line };
 
         // A line with round ends between two points: W and H hold the second, a negative Line marks it.
-        private static Shape Stroke(float x, float y, float x2, float y2)
-            => new Shape { X = x, Y = y, W = x2, H = y2, R = .7f, Line = -1f };
+        private static Shape Stroke(float x, float y, float x2, float y2, float r = .7f)
+            => new Shape { X = x, Y = y, W = x2, H = y2, R = r, Line = -1f };
+
+        // A wheel with a hole and eight teeth.
+        private static Shape[] Gear()
+        {
+            var s = new Shape[9];
+            s[0] = Box(2.8f, 2.8f, 10.4f, 10.4f, 5.2f, 2.5f);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f, x = Mathf.Cos(a), y = Mathf.Sin(a);
+                s[i + 1] = Stroke(8f + 4.6f * x, 8f + 4.6f * y, 8f + 6.2f * x, 8f + 6.2f * y, 1.1f);
+            }
+            return s;
+        }
 
         internal static readonly Texture2D
             Overlay = Make(Box(1, 2, 14, 12, 2, 1.5f), Box(4, 5, 5, 1.5f, .7f), Box(4, 8, 8, 1.5f, .7f)),
             Keys = Make(Box(1, 2, 6, 6, 1.5f, 1.5f), Box(9, 2, 6, 6, 1.5f, 1.5f), Box(1, 10, 14, 4, 1.5f, 1.5f)),
             Input = Make(Box(1, 3, 14, 10, 2, 1.5f), Box(4, 6, 1.6f, 1.6f, .4f), Box(7.2f, 6, 1.6f, 1.6f, .4f), Box(10.4f, 6, 1.6f, 1.6f, .4f), Box(5, 9, 6, 1.5f, .7f)),
             Game = Make(Box(1, 1, 6, 6, 1.5f, 1.5f), Box(9, 1, 6, 6, 1.5f, 1.5f), Box(1, 9, 6, 6, 1.5f, 1.5f), Box(9, 9, 6, 6, 1.5f)),
-            Look = Make(Box(1, 1, 14, 14, 7, 1.5f), Box(4.2f, 4.2f, 7.6f, 7.6f, 3.8f)),
+            Prefs = Make(Gear()),
             Misc = Make(Box(1, 6.5f, 3, 3, 1.5f), Box(6.5f, 6.5f, 3, 3, 1.5f), Box(12, 6.5f, 3, 3, 1.5f)),
-            Cog = Make(Box(1, 3.3f, 14, 1.5f, .7f), Box(4, 2, 4, 4, 2), Box(1, 11.3f, 14, 1.5f, .7f), Box(9, 10, 4, 4, 2)),
+            Sliders = Make(Box(1, 3.3f, 14, 1.5f, .7f), Box(4, 2, 4, 4, 2), Box(1, 11.3f, 14, 1.5f, .7f), Box(9, 10, 4, 4, 2)),
             Move = Make(Stroke(8, 1.5f, 8, 14.5f), Stroke(1.5f, 8, 14.5f, 8),
                         Stroke(6, 3.5f, 8, 1.5f), Stroke(10, 3.5f, 8, 1.5f), Stroke(6, 12.5f, 8, 14.5f), Stroke(10, 12.5f, 8, 14.5f),
                         Stroke(3.5f, 6, 1.5f, 8), Stroke(3.5f, 10, 1.5f, 8), Stroke(12.5f, 6, 14.5f, 8), Stroke(12.5f, 10, 14.5f, 8));

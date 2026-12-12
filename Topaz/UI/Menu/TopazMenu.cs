@@ -133,9 +133,9 @@ namespace Topaz.UI.Menu
                 Cat("keyviewer", "Key Viewer", 0, Icons.Keys, "keyviewer", "Key Viewer"),
                 Cat("input", "Input", 0, Icons.Input, "input", "Input"),
                 Cat("gameui", "Game UI", 0, Icons.Game, "gameui.hide", "Hide UI", "gameui.layout", "Layout"),
-                Cat("appearance", "Appearance", 1, Icons.Look, "appearance", "Appearance"),
+                Cat("appearance", "Appearance", 1, Icons.Prefs, "appearance", "Appearance"),
                 Cat("misc", "Misc", 1, Icons.Misc, "misc.tweaks", "Tweaks", "misc.misc", "Misc"),
-                Cat("settings", "Settings", 2, Icons.Cog, "settings", "Settings"),
+                Cat("settings", "Settings", 2, Icons.Sliders, "settings", "Settings"),
             });
 
             private static SuiteCategory Cat(string key, string label, int group, Texture2D icon, params string[] pages)
