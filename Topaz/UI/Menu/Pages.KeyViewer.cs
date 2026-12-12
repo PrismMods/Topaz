@@ -256,6 +256,17 @@ namespace Topaz.UI.Menu
             });
             strip.Root.style.marginLeft = strip.Root.style.marginRight = Facet.Theme.For(p).Sizes.Pad;
             strip.Root.style.marginBottom = 6f;
+            // Sized to its keys, the strip can come out a hair narrower than they are and wrap the last one: it wraps only once they outgrow the page.
+            var keys = strip.Root.Query<VisualElement>().Where(e => e.style.flexWrap.value == Wrap.Wrap).First();
+            // The + is taller than the keys it follows: up by half the difference, it stands level with them.
+            var plus = strip.Root.Query<Button>().Where(x => x.text == "＋").First();
+            if (plus != null) plus.style.marginTop = -Facet.Theme.For(p).Sizes.Gap / 2f;
+            if (keys != null) Facet.Events.On<GeometryChangedEvent>(keys, e =>
+            {
+                float need = 48f;   // the + after them
+                foreach (var key in keys.Children()) need += key.layout.width + key.resolvedStyle.marginLeft + key.resolvedStyle.marginRight;
+                keys.style.flexWrap = need < strip.Root.contentRect.width ? Wrap.NoWrap : Wrap.Wrap;
+            });
         }
 
         private static void AddStat(KeyViewerRow row, string token) { row.Cells.Add(new KeyViewerCell { Token = token }); KvRebuild(); }

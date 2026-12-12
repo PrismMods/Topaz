@@ -81,6 +81,7 @@ namespace Topaz.UI.Menu
         {
             var head = C.PageHeader(p, title, on, o => o.Description = description);
             if (on != null) Left(head);
+            PrismLib.UI.Toolkit.Suite.AlignHeader(head.Root);
             return p;
         }
 

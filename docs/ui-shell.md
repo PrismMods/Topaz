@@ -37,5 +37,5 @@ replaced was removed in December 2026.
 
 ## Master switch
 
-"Mod enabled" in the title bar drives `Settings.ModEnabled` (persisted) and flips `MainClass.EnableFeatures()` /
+"Mod enabled" under the sidebar drives `Settings.ModEnabled` (persisted) and flips `MainClass.EnableFeatures()` /
 `DisableFeatures()`.

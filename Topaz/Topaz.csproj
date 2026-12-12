@@ -68,6 +68,7 @@
         <Reference Include="Jint"><HintPath>KeyViewer/Quartz/Features/KeyViewer/libs/Jint.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Acornima"><HintPath>KeyViewer/Quartz/Features/KeyViewer/libs/Acornima.dll</HintPath><Private>False</Private></Reference>
         <EmbeddedResource Include="Resources/TopazLogo.png" LogicalName="Topaz.Logo.png" />
+        <EmbeddedResource Include="Resources/TopazCrystal.png" LogicalName="Topaz.Crystal.png" />
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Jint.dll" LogicalName="Quartz.KeyViewer.Js.Jint.dll" />
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/Acornima.dll" LogicalName="Quartz.KeyViewer.Js.Acornima.dll" />
         <EmbeddedResource Include="KeyViewer/Quartz/Features/KeyViewer/libs/System.Runtime.CompilerServices.Unsafe.dll" LogicalName="Quartz.KeyViewer.Js.System.Runtime.CompilerServices.Unsafe.dll" />

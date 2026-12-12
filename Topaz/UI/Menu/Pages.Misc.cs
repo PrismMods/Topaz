@@ -203,7 +203,6 @@ namespace Topaz.UI.Menu
             Page(p, "Settings", "How this menu looks and opens.");
             var c = shell.SettingsCard(p, "Menu");
             C.Info(c, "Hotkey", () => "Alt+T");
-            shell.SidebarRow(c);
             if (PrismBridge.Available) shell.PrismLinkRow(c, PrismBridge.ToggleSettings, () => PrismBridge.Available);
         }
     }

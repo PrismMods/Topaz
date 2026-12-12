@@ -62,7 +62,7 @@ namespace Topaz.UI.Menu
         internal static void Dress()
         {
             if (_shell != null && _shell.Adapter.Host.Theme[Facet.Role.Accent] != Theme.Accent)
-                _shell.Adapter.Host.Theme.SetAccent(Theme.Accent);
+                Suite.SetAccent(_shell.Adapter.Host.Theme, Theme.Accent);
         }
 
         /// The same notification the uGUI pages raise, so both panels drive one apply path.
@@ -95,12 +95,12 @@ namespace Topaz.UI.Menu
             });
 
             private List<SuiteCategory> _categories;
-            private Background? _logo;
+            private Background? _logo, _crystal;
 
-            private static Texture2D LoadLogo()
+            private static Texture2D LoadLogo(string name)
             {
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "TopazLogo", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Trilinear };
-                using (var s = typeof(TopazMenu).Assembly.GetManifestResourceStream("Topaz.Logo.png"))
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = name, hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Trilinear };
+                using (var s = typeof(TopazMenu).Assembly.GetManifestResourceStream(name))
                 using (var m = new System.IO.MemoryStream())
                 {
                     s.CopyTo(m);
@@ -110,11 +110,14 @@ namespace Topaz.UI.Menu
             }
 
             public override Facet.Host Host => _host;
-            public override string WindowId => "topaz.menu";
+            public override string WindowId => "topaz.settings";
             public override string Title => "Topaz";
-            public override Background? Logo => _logo ?? (_logo = Background.FromTexture2D(LoadLogo()));
+            public override Background? Logo => _logo ?? (_logo = Background.FromTexture2D(LoadLogo("Topaz.Logo.png")));
+            public override Background? HeaderLogo => _crystal ?? (_crystal = Background.FromTexture2D(LoadLogo("Topaz.Crystal.png")));
+            public override string Version => "v" + MainClass.Version;
+            public override bool SidebarButton => false;
             public override string HomePage => "overlay.stats";
-            public override float Scale => Mathf.Clamp(S.UiScale, 0.5f, 2f);
+            public override float Scale => Suite.FullSize * Mathf.Clamp(S.UiScale, 0.5f, 2f);
             public override bool BlockInput => S.BlockInputsWhileMenuOpen;
             public override bool KeepEscape => TopazKv.Game.KeyCaptureService.Active;
             public override Facet.Bind<bool> Master => Facet.Bind.To(() => S.ModEnabled, MainClass.SetMasterEnabled);
