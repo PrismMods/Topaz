@@ -14,7 +14,6 @@ namespace Topaz
         private static bool _active;
 
         // Block all game inputs while the Topaz menu is open.
-        private static bool _blockWhileOpen;
 
         // Chatter blocker state
         private static bool  _chatterActive;
@@ -324,7 +323,6 @@ namespace Topaz
             _heldOffLogged = false;
 
             _active = settings.KeyLimiterEnabled;
-            _blockWhileOpen = settings.BlockInputsWhileMenuOpen;
             _chatterActive = settings.ChatterBlockerEnabled;
             _chatterThresholdSec = Mathf.Max(0, settings.ChatterThresholdMs) / 1000f;
             _allowed.Clear();
@@ -694,22 +692,6 @@ namespace Topaz
             return n;
         }
 
-        // Menu-open input block. The game reads the keyboard through three RDInput entry
-        // points (GetMain, WentDown/IsDown, GetState) plus raw Input.GetKeyDown in menus; each
-        // gets its own gate below. The panel polls UnityEngine.Input itself, so it stays live.
-        // Autoplay is exempt: it drives hits through the same pipeline, and blocking it
-        // starved the hit tracker (empty counts / NaN accuracy).
-        private static bool BlockInputs => _blockWhileOpen && UICore.IsOpen && !Autoplaying;
-
-        /// Same question for PrismLib: while this is true, every other mod's hotkeys are dead and
-        /// they have no way to know it from their own side. MainClass turns it into a claim.
-        internal static bool BlockingInputs => BlockInputs;
-
-        private static bool Autoplaying
-        {
-            get { try { return RDC.auto; } catch { return false; } }
-        }
-
         // ── RDInput.GetMain — platform-agnostic aggregator ─────────────────
         [HarmonyPatch]
         private static class GetMainPatch
@@ -722,7 +704,6 @@ namespace Topaz
 
             public static void Postfix(ButtonState __0, ref int __result)
             {
-                if (BlockInputs && __0 == ButtonState.WentDown) { __result = 0; return; }
                 // Counting reflects over the press list; only worth it while WE still filter
                 // something (limiter, chatter, ghosts). Also skips re-entry — GetStateKeys
                 // calls GetMain internally.
@@ -768,100 +749,11 @@ namespace Topaz
 
         private static bool _heldOffLogged;
 
-        // ── RDInput.WentDown / IsDown — raw keyboard shortcut reads ────────
-        [HarmonyPatch]
-        private static class WentDownBlockPatch
-        {
-            static MethodBase TargetMethod()
-            {
-                var t = AccessTools.TypeByName("RDInput");
-                return t != null ? AccessTools.Method(t, "WentDown") : null;
-            }
-
-            public static void Postfix(ref bool __result)
-            {
-                if (BlockInputs) __result = false;
-            }
-        }
-
-        [HarmonyPatch]
-        private static class IsDownBlockPatch
-        {
-            static MethodBase TargetMethod()
-            {
-                var t = AccessTools.TypeByName("RDInput");
-                return t != null ? AccessTools.Method(t, "IsDown") : null;
-            }
-
-            public static void Postfix(ref bool __result)
-            {
-                if (BlockInputs) __result = false;
-            }
-        }
-
-        // RDInput.GetState — Rewired action reads (restart/back/confirm/…)
-        [HarmonyPatch]
-        private static class GetStateBlockPatch
-        {
-            static MethodBase TargetMethod()
-            {
-                var t = AccessTools.TypeByName("RDInput");
-                return t != null ? AccessTools.Method(t, "GetState") : null;
-            }
-
-            public static void Postfix(ref bool __result)
-            {
-                if (BlockInputs) __result = false;
-            }
-        }
-
-        // Menu scenes read number keys straight off Input.GetKeyDown (an extern icall), so it's
-        // patched outside PatchAll — a failed native detour loses only this layer. PatchProcessor
-        // rather than harmony.Patch(…): that overload binds to HarmonyX 2.10's 6-arg signature,
-        // which native UMM's older 0Harmony lacks (MissingMethodException at JIT, whole mod dead).
-        internal static void TryPatchRawInput(Harmony harmony)
-        {
-            try
-            {
-                var m = AccessTools.Method(typeof(Input), "GetKeyDown", new[] { typeof(KeyCode) });
-                var proc = harmony.CreateProcessor(m);
-                proc.AddPostfix(new HarmonyMethod(typeof(KeyLimiter), nameof(GetKeyDownPostfix)));
-                proc.Patch();
-            }
-            catch (System.Exception e)
-            {
-                TopazLog.Log("Input.GetKeyDown patch failed (menu keys won't be blocked): " + e.Message);
-            }
-        }
-
-        // Topaz's own pollers (rebind/limiter KeyListeners, KV rain & counting) must
-        // keep seeing keys while the menu is open — they set this around their reads.
+        // Topaz's own pollers (key capture, KV rain & counting) must keep seeing keys while the
+        // menu is open — they set this around their reads, and PrismLib's input gate lets them by.
         // Unity's main loop is single-threaded, so a plain flag is safe.
         internal static bool RawReadExempt;
 
-        /* Alt is the Prism modifier and the game does not use it, so an Alt chord reads through
-           the block. Without this the shared debug and settings windows are unreachable from the
-           moment Topaz's own panel is open — including for Topaz's own poll, since the postfix
-           does not care who is asking. That is what made Alt+D look like a broken keybind. */
-        private static bool PrismChordHeld =>
-            Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
 
-        // Alt+T, which closes the panel, reads through as an Alt chord.
-        private static void GetKeyDownPostfix(KeyCode key, ref bool __result)
-        {
-            if (__result && !RawReadExempt && !PrismChordHeld && BlockInputs) __result = false;
-        }
-
-        /* While the menu is open, no hits register — same gate as the GetMain block. The
-           limiter itself is GetMain's job alone: the second pass that used to sit here judged
-           over legacy UnityEngine.Input, which lags the async keyboard or misreads it (native
-           Wayland with an IME let only digits through), so all it ever did was drop hits. */
-        [HarmonyPatch]
-        private static class AddHitBlockPatch
-        {
-            private static MethodBase TargetMethod() => AccessTools.Method(GameCompat.TrackerType, "AddHit", new[] { typeof(HitMargin) });
-
-            public static bool Prefix() => !BlockInputs;
-        }
     }
 }

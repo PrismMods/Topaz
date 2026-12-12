@@ -20,6 +20,25 @@ namespace Topaz.UI
 
         public static void Show(string current, string latest, string releasesUrl, Action updateNow)
         {
+            var panel = Open("Topaz — update available", $"{V(current)}  →  {V(latest)}");
+            const float btnY = 18f;
+            _updateBtn = MakeButton(panel, "Update now (requires restart)", -135f, 260f, btnY,
+                () => updateNow?.Invoke());
+            MakeButton(panel, "Manual update", 70f, 130f, btnY,
+                () => Application.OpenURL(releasesUrl));
+            MakeButton(panel, "Later", 185f, 90f, btnY, Close);
+        }
+
+        /// The same card with nothing to choose, for what Topaz must say when its menu cannot.
+        public static void Notice(string title, string body, string status)
+        {
+            var panel = Open(title, body);
+            _status.text = status;
+            MakeButton(panel, "OK", 0f, 90f, 18f, Close);
+        }
+
+        private static Transform Open(string title, string body)
+        {
             Close();
 
             _canvasGo = new GameObject("TopazUpdatePopup");
@@ -45,20 +64,12 @@ namespace Topaz.UI
             bg.color = new Color(0.10f, 0.10f, 0.12f, 0.98f);
             bg.raycastTarget = true;
 
-            MakeText(panel.transform, "Title", "Topaz — update available",
-                17, FontStyle.Bold, Theme.Text, -8f, 30f);
-            MakeText(panel.transform, "Body", $"{V(current)}  →  {V(latest)}",
-                15, FontStyle.Normal, Theme.Text, -42f, 24f);
+            MakeText(panel.transform, "Title", title, 17, FontStyle.Bold, Theme.Text, -8f, 30f);
+            MakeText(panel.transform, "Body", body, 15, FontStyle.Normal, Theme.Text, -42f, 24f);
             _status = MakeText(panel.transform, "Status", "",
                 13, FontStyle.Normal, Theme.TextMuted, -68f, 22f);
-
-            const float btnY = 18f;
-            _updateBtn = MakeButton(panel.transform, "Update now (requires restart)", -135f, 260f, btnY,
-                () => updateNow?.Invoke());
-            MakeButton(panel.transform, "Manual update", 70f, 130f, btnY,
-                () => Application.OpenURL(releasesUrl));
-            MakeButton(panel.transform, "Later", 185f, 90f, btnY, Close);
             AddCloseX(panel.transform);
+            return panel.transform;
         }
 
         // Corner dismiss, present in every state. The button row reads as a set of update

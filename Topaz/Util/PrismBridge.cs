@@ -62,8 +62,6 @@ namespace Topaz
             // first frame and its report would otherwise go nowhere.
             PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
             PrismLib.Keys.KeyName = i => ((KeyCode)i).ToString();
-            // So the other mods' scroll-zoom and click handling can stand down over our panels.
-            me.ReportPointerOverUi(() => UI.UICore.IsOpen);
             me.BindKey("SettingsPanel", (int)KeyCode.T, PrismLib.KeyMods.Alt, "Open the settings panel");
             me.BindKey("DebugPanel", (int)KeyCode.D, PrismLib.KeyMods.Alt, "Open the debug panel");
             me.BindKey("SettingsPanelPrism", (int)KeyCode.P, PrismLib.KeyMods.Alt, "Open the Prism settings panel");
@@ -78,21 +76,6 @@ namespace Topaz
         // Opaque on purpose — see the class comment. Cast at use, never in the field type.
         private static string _version = "";
         private static object _me;
-        private static object _input;
-
-        /* Held while KeyLimiter is swallowing keys game-wide. Driven from OnUpdate rather than from
-           the BlockInputs property, which is read several times a frame from Harmony postfixes. */
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void SyncInputClaim(bool blocking)
-        {
-            try
-            {
-                var me = _me as PrismLib.ModHandle;
-                if (blocking) { if (_input == null && me != null) _input = me.ClaimState(PrismLib.StateKey.InputCapture, "panel open"); }
-                else if (_input != null) { ((PrismLib.Claim)_input).Release(); _input = null; }
-            }
-            catch { }
-        }
 
         /* The shared font store: <mods root>/PrismLib/Fonts. Packs installed there are visible
            to every Prism mod, so a 30 MB Korean family is downloaded once rather than per mod.
@@ -158,10 +141,34 @@ namespace Topaz
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void TickGuardsShared() => PrismLib.Guards.Tick();
 
+        // PrismLib's animation duration and smooth scrolling -> every Facet window. Each copy is newer than a
+        // PrismLib or PrismLib.UI another mod may have loaded, so each has its own guard: a miss stops only that
+        // copy for the session (an old PrismLib without AnimDuration must not stop the smooth copy).
+        private static bool _animGone, _smoothGone;
+        internal static void TickAnim()
+        {
+            if (!Available) return;
+            if (!_animGone) { try { SetAnim(AnimMs()); } catch (Exception) { _animGone = true; } }
+            if (!_smoothGone) { try { SetSmooth(SmoothOn(SmoothRaw())); } catch (Exception) { _smoothGone = true; } }
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)] private static int AnimMs() => PrismLib.Prism.AnimDuration;
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void SetAnim(int ms) => PrismLib.UI.Toolkit.Anim.Duration = ms;
+        // Through Config, never Prism.SmoothScroll, which a published 0.3.12 lacks (the key const compiles to its literal).
+        [MethodImpl(MethodImplOptions.NoInlining)] private static string SmoothRaw() => PrismLib.Config.Get(PrismLib.Prism.SmoothKey);
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void SetSmooth(bool on) => PrismLib.UI.Toolkit.Anim.SmoothScroll = on;
+        // PrismLib's rule: off only for a trimmed "0" or "false" (any case); missing, empty or anything else is on,
+        // so not Config.GetBool, which reads garbage as off.
+        private static bool SmoothOn(string stored)
+        {
+            string v = (stored ?? "").Trim();
+            return v != "0" && !v.Equals("false", StringComparison.OrdinalIgnoreCase);
+        }
+
         internal static void TickDebug()
         {
             TickGuards();
             PrismLib.UI.Toolkit.FpsCounter.Tick(Available && FpsShown());
+            TickAnim();
 
             /* Alt+D (debug) and Alt+P (Prism settings), the same in every Prism mod. Alt is the Prism
                modifier: the game and its editor use Ctrl chords (Ctrl+S saves the level), never Alt.
@@ -172,16 +179,21 @@ namespace Topaz
             AltDiag(alt);
             TickCapture();
             TickStore();
+            if (_menuUp) MenuDoor(TickMenuImpl);
             // The wheel has to be polled: this game's input module does not forward it to UI
             // Toolkit panels, so a log would otherwise be unscrollable.
             PrismLib.UI.Toolkit.Ui.TickWheel(Input.mousePosition, Input.mouseScrollDelta.y);
 
             /* Undo and redo, only while a Prism window is open so the editor keeps its own Ctrl+Z
                the rest of the time. GetKeyDown on Z is fine here: the chord needs no Alt, so none
-               of the macOS composition that broke Alt+letter applies. */
-            if (PrismLib.UI.Toolkit.Ui.AnyWindowOpen && Input.GetKeyDown(KeyCode.Z)
+               of the macOS composition that broke Alt+letter applies. History is shared by every
+               Prism mod, so exactly one poller may act on a press or one Ctrl+Z undoes two steps:
+               the debug window's owner (Topaz alone without PrismLib), and nobody while a shared
+               layout editor is open, which reads Ctrl+Z itself. */
+            if ((!Available || _ownsDebug) && PrismLib.UI.Toolkit.Ui.AnyWindowOpen && Input.GetKeyDown(KeyCode.Z)
                 && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
-                 || Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand)))
+                 || Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand))
+                && !LayoutEditorOpen())
             {
                 if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
                     PrismLib.UI.Toolkit.History.Redo();
@@ -205,11 +217,21 @@ namespace Topaz
             // Alt+P: every Prism mod's settings, drawn from the schema they describe.
             if (alt && pDown) ToggleSettings();
             if (_settings != null) _settings.Tick();
-            if (_menu != null) _menu.Tick();
             // A capture in progress owns the keyboard: do not also open a window with it.
             if (_capture != null) return;
             if (alt && dDown) ToggleDebug();
             if (_debug != null) _debug.Tick();
+        }
+
+        /* PrismLib has no "a layout editor is open" signal, and the editor's host is another mod.
+           Its surface is the UIDocument PrismLib.UI names PrismLayoutEditor, hidden with
+           display:none. Asked only on a Ctrl+Z press. */
+        private static bool LayoutEditorOpen()
+        {
+            foreach (var d in UnityEngine.Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None))
+                if (d.name == "PrismLayoutEditor" && d.rootVisualElement != null
+                    && d.rootVisualElement.style.display.value != UnityEngine.UIElements.DisplayStyle.None) return true;
+            return false;
         }
 
         /* Unity drops some letters' keydowns while Option is held on macOS, depending on the key
@@ -344,28 +366,53 @@ namespace Topaz
             catch (Exception e) { TopazLog.Log("[prism] window store unwritable: " + e.Message); }
         }
 
-        /* Topaz's OWN menu, separate from the Prism settings window above. Alt+P is the
-           library's; this is the mod's, and it is what Alt+T will open once every page has moved
-           across. Its own panel instance, so the two do not fight over one window. */
-        private static SettingsPanel _menu;
+        /* Topaz's OWN menu (UI/Menu), separate from the Prism settings window: Alt+T opens its hub.
+           The suite shell is newer than some PrismLib.UI copies another mod may have loaded first,
+           so it is reached through NoInlining doors only; when one fails there is no menu this session,
+           and Alt+T says why. */
+        private static bool _menuGone, _menuUp;
 
-        internal static void ToggleMenu()
+        internal static void ToggleMenu() { if (!MenuDoor(ToggleHub)) NoMenu(); }
+        internal static void OpenMenu() { if (!MenuDoor(OpenMenuImpl)) NoMenu(); }
+        private static void NoMenu() => UI.UpdatePopup.Notice(Loc.T("Topaz's menu could not open"),
+            Loc.T("Another mod loaded an older PrismLib."), Loc.T("Update your other Prism mods, then restart the game."));
+        // Off until the menu is first opened, so asking never loads the shell.
+        internal static bool MenuShowing { get { try { return _menuUp && !_menuGone && MenuShowingImpl(); } catch { return false; } } }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool MenuShowingImpl() => UI.Menu.TopazMenu.Shell.Visible;
+        internal static void RelabelMenu() { if (_menuUp) MenuDoor(RelabelMenuImpl); }
+
+        private static bool MenuDoor(Action door)
         {
-            try
+            if (_menuGone) return false;
+            try { door(); return true; }
+            catch (Exception e)
             {
-                if (_menu == null)
-                {
-                    WireWindowStore();
-                    UI.Theme.PushTokens();
-                    PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
-                    if (Available && !UiOnFacet()) try { UseSharedScorer(); } catch { }
-                    _menu = Wearing(() => new SettingsPanel("Topaz", () => UI.Prism.PrismMenu.Build()));
-                    _menu.SetFooter("Ctrl + T to open or close", _version);
-                }
-                _menu.Toggle();
+                _menuGone = true;
+                TopazLog.Log("[prism] menu unavailable: " + e);
+                return false;
             }
-            catch (Exception e) { TopazLog.Log("[prism] Topaz menu FAILED: " + e); }
         }
+
+        private static void ReadyMenu()
+        {
+            if (_menuUp) return;
+            WireWindowStore();
+            UI.Theme.PushTokens();
+            PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
+            _menuUp = true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ToggleHub() { ReadyMenu(); UI.Menu.TopazMenu.ToggleHub(); }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void OpenMenuImpl() { ReadyMenu(); UI.Menu.TopazMenu.Open(); }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void RelabelMenuImpl() => UI.Menu.TopazMenu.Relabel();
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void TickMenuImpl() => UI.Menu.TopazMenu.Tick();
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void DisposeMenuImpl() => UI.Menu.TopazMenu.Dispose();
 
         internal static void ToggleSettings()
         {
@@ -489,7 +536,7 @@ namespace Topaz
             {
                 if (_debug != null) return;
                 WireWindowStore();
-                UI.Theme.PushTokens();   // shared window wears this mod's palette
+                UI.Theme.PushTokens();   // of this mod's palette only the accent reaches a Prism window; the suite skin dresses the rest
                 PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
                 _debug = Wearing(() => new DebugPanel("Prism · Debug", DebugTabs));
                 if (Available) UseSharedMatcher(_debug);
@@ -528,8 +575,8 @@ namespace Topaz
            "Effective BPM" in the debug window exactly as it does in a settings search. Injected
            rather than referenced, because PrismLib.UI must not depend on PrismLib.dll — the UI half
            ships with the mod and has to work when the other one never installed. */
-        /* Built inside this mod's scheme (UI.Theme.PrismTheme), so the window keeps its colours while
-           another mod's are open. Theme is newer than PrismLib.UI 0.3.10: with an older copy loaded the
+        /* Built inside this mod's scheme (UI.Theme.PrismTheme: the suite skin plus this mod's accent), so
+           the window keeps its accent while another mod's are open. Theme is newer than PrismLib.UI 0.3.10: with an older copy loaded the
            panel is still built, in Tokens. */
         private static T Wearing<T>(Func<T> build)
         {
@@ -622,7 +669,6 @@ namespace Topaz
                 if (sc != null) add("no-fail", sc.noFail ? "on" : "off");
                 add("autoplay", RDC.auto ? "on" : "off");
                 add("hud hidden", RDC.noHud ? "yes" : "no");
-                add("key block", KeyLimiter.BlockingInputs ? "ACTIVE (other mods' hotkeys are dead)" : "off");
             }
             catch (Exception e) { add("(read failed)", e.Message); }
             return outp;
@@ -654,7 +700,7 @@ namespace Topaz
         {
             if (_debug != null) { _debug.Dispose(); _debug = null; }
             if (_settings != null) { _settings.Dispose(); _settings = null; }
-            if (_menu != null) { _menu.Dispose(); _menu = null; }
+            if (_menuUp) { MenuDoor(DisposeMenuImpl); _menuUp = false; }
             if (!Available) return;
             Available = false;
             ReleasePrism();
@@ -665,7 +711,7 @@ namespace Topaz
         {
             try
             {
-                _input = null; _debugClaim = null; _ownsDebug = false;
+                _debugClaim = null; _ownsDebug = false;
                 PrismLib.Claims.ReleaseAll("Topaz");
                 PrismLib.Keys.Unregister("Topaz");
                 PrismLib.Diagnostics.ToggleRequested -= ToggleDebug;

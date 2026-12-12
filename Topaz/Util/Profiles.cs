@@ -203,7 +203,7 @@ namespace Topaz
         // The live Settings instance is captured all over (page closures, UMM) — mutate
         // it in place instead of swapping references. List/object fields take the fresh
         // instances from the deserialized snapshot, which shares nothing.
-        private static void CopyInto(Settings from, Settings into)
+        internal static void CopyInto(Settings from, Settings into)
         {
             foreach (var f in typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Instance))
                 f.SetValue(into, f.GetValue(from));

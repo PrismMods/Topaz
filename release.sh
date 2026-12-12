@@ -1,18 +1,34 @@
 #!/bin/bash
 # Build a GitHub release zip and bump every version field that needs to stay in sync.
-# Usage: ./release.sh <version>     e.g. ./release.sh 1.0.1
+# Usage: ./release.sh <version>           e.g. ./release.sh 1.0.1
+#        ./release.sh modlist [version]   list the published release on modlist.org
 #
 # After this finishes:
 #   1. Commit + push the version bumps so the raw Repository.json updates.
 #   2. git tag v<version> && git push --tags
 #   3. Create the GitHub release at tag v<version> and upload the produced zip.
 #      UMM's in-game updater will then see the new version.
+#   4. ./release.sh modlist
 
 set -e
 
 if [ -z "$1" ]; then
     echo "Usage: $0 <version>   (e.g. $0 1.0.1)" >&2
     exit 1
+fi
+
+# modlist.org stores a link to the GitHub zip, so listing a version is a step of its own, run once
+# the release is up. Its changelog is the GitHub release's notes.
+if [ "$1" = modlist ]; then
+    VERSION="${2:-$(cat VERSION.txt)}"
+    URL="https://github.com/PrismMods/Topaz/releases/download/v$VERSION/Topaz.zip"
+    command -v modlist > /dev/null || { echo "The modlist command is missing: cargo install modlist, then modlist auth login." >&2; exit 1; }
+    [[ "$VERSION" != *-* ]] || { echo "v$VERSION is a pre-release and Topaz's listing has only a main branch; nothing was listed." >&2; exit 1; }
+    curl -fsLI -o /dev/null "$URL" || { echo "$URL does not download yet: publish the GitHub release first." >&2; exit 1; }
+    NOTES=$(gh release view "v$VERSION" -R PrismMods/Topaz --json body -q .body)
+    modlist version create "topaz@$VERSION" --branch main --game-version "2.9.8+" \
+        --file "umm=$URL" --changelog-file - <<< "$NOTES"
+    exit
 fi
 
 VERSION="$1"
@@ -25,7 +41,7 @@ DOWNLOAD_URL="https://github.com/$REPO/releases/download/v$VERSION/$ZIP_NAME"
 # PrismLib first.
 lib/update-prismlib.sh
 # Checked before anything is bumped: the zip ships Facet beside PrismLib.UI, and the feed may not carry it yet.
-[ -f lib/Facet.0.1.dll ] || { echo "lib/Facet.0.1.dll is missing: the PrismLib feed has no Facet yet (on a dev machine PrismLib's ./dev.sh puts one here). Nothing was bumped." >&2; exit 1; }
+[ -f lib/Facet.0.2.dll ] || { echo "lib/Facet.0.2.dll is missing: the PrismLib feed has no Facet yet (on a dev machine PrismLib's ./dev.sh puts one here). Nothing was bumped." >&2; exit 1; }
 
 # Bump version fields in-place.
 echo "$VERSION" > VERSION.txt
@@ -36,10 +52,11 @@ jq --arg v "$VERSION" --arg url "$DOWNLOAD_URL" \
 
 # Build. ADOFAI_MANAGED / GAME_ROOT override the csproj's macOS paths (release-linux.sh sets them).
 PROPS=()
-[ -n "$ADOFAI_MANAGED" ] && PROPS+=("/p:AdofaiManaged=$ADOFAI_MANAGED")
-[ -n "$GAME_ROOT" ] && PROPS+=("/p:GameRoot=$GAME_ROOT")
-BUILD_LOG=$(xbuild Topaz.sln "${PROPS[@]}" 2>&1) || true
-# xbuild's exit status is not reliable on every Mono; never zip a stale dll.
+[ -n "$ADOFAI_MANAGED" ] && PROPS+=("-p:AdofaiManaged=$ADOFAI_MANAGED")
+[ -n "$GAME_ROOT" ] && PROPS+=("-p:GameRoot=$GAME_ROOT")
+# Release: optimised, and DEBUG-only self-test code is left out of the shipped dll.
+BUILD_LOG=$(dotnet build Topaz/Topaz.csproj -c Release "${PROPS[@]}" 2>&1) || true
+# Never zip a stale dll: gate on the summary as well as the exit status.
 if ! grep -q " 0 Error(s)" <<<"$BUILD_LOG"; then
     grep -E "error|Error" <<<"$BUILD_LOG" >&2
     echo "Build failed; nothing was packaged." >&2
@@ -50,10 +67,10 @@ fi
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/Topaz/Resources"
-cp Topaz/bin/Debug/Topaz.dll "$STAGE/Topaz/"
+cp Topaz/bin/Release/Topaz.dll "$STAGE/Topaz/"
 # Ships with the mod: PrismLib.UI is an ordinary dependency (the UI half needs no shared
 # instance). Leaving it out makes the released build fail to load its update toast.
-cp lib/PrismLib.UI.dll lib/Facet.0.1.dll "$STAGE/Topaz/"
+cp lib/PrismLib.UI.dll lib/Facet.0.2.dll "$STAGE/Topaz/"
 # The shared half, under a name no loader picks up as a DLL. PrismBootstrap installs it when it is
 # newer than the shared copy, so a first launch needs no network.
 cp lib/PrismLib.dll "$STAGE/Topaz/PrismLib.bundle"
@@ -82,3 +99,4 @@ echo "Next steps:"
 echo "  git commit -am 'v$VERSION' && git push"
 echo "  git tag v$VERSION && git push --tags"
 echo "  gh release create v$VERSION $ZIP_NAME Bismuth.zip --title 'v$VERSION' --notes-file -"
+echo "  ./release.sh modlist $VERSION"

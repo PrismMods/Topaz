@@ -6,14 +6,15 @@ MODS_DIR="$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fi
 # Compile-time reference only — the copy the game runs is installed by PrismBootstrap. Fetched
 # rather than committed so the checked-in tree never disagrees with the published release.
 [ -f "$(dirname "$0")/lib/PrismLib.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
-[ -f "$(dirname "$0")/lib/PrismLib.UI.dll" ] && [ -f "$(dirname "$0")/lib/Facet.0.1.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
-[ -f "$(dirname "$0")/lib/Facet.0.1.dll" ] || { echo "lib/Facet.0.1.dll is missing. On a dev machine PrismLib's ./dev.sh puts it here (its tools/update-facet.sh refreshes only PrismLib's lib/); otherwise it comes with the next PrismLib release, through lib/update-prismlib.sh." >&2; exit 1; }
+[ -f "$(dirname "$0")/lib/PrismLib.UI.dll" ] && [ -f "$(dirname "$0")/lib/Facet.0.2.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
+[ -f "$(dirname "$0")/lib/Facet.0.2.dll" ] || { echo "lib/Facet.0.2.dll is missing. On a dev machine PrismLib's ./dev.sh puts it here (its tools/update-facet.sh refreshes only PrismLib's lib/); otherwise it comes with the next PrismLib release, through lib/update-prismlib.sh." >&2; exit 1; }
 
-xbuild Topaz.sln > /dev/null
+CONFIG=Debug
+dotnet build Topaz/Topaz.csproj -c "$CONFIG" > /dev/null
 
 mkdir -p "$MODS_DIR/Resources"
-cp Topaz/bin/Debug/Topaz.dll "$MODS_DIR/"
-cp lib/PrismLib.UI.dll lib/Facet.0.1.dll "$MODS_DIR/"
+cp "Topaz/bin/$CONFIG/Topaz.dll" "$MODS_DIR/"
+cp lib/PrismLib.UI.dll lib/Facet.0.2.dll "$MODS_DIR/"
 cp lib/PrismLib.dll "$MODS_DIR/PrismLib.bundle"   # as release.sh ships it
 # UMM's ParseVersion strips non-digits from each dotted piece and Int32.Parses it, so
 # "1.3.5-b1" is fine (-> 1.3.51) but a piece with NO digit ("dev") throws and the mod is
@@ -26,7 +27,7 @@ fi
 jq --arg v "$VERSION" '.Version = $v' Info.json > "$MODS_DIR/Info.json"
 cp Topaz/Resources/TopazSymbols.ttf Topaz/Resources/TopazSymbols-LICENSE.txt "$MODS_DIR/Resources/"
 
-cmp -s Topaz/bin/Debug/Topaz.dll "$MODS_DIR/Topaz.dll" || { echo "ERROR: deployed dll does not match build output" >&2; exit 1; }
+cmp -s "Topaz/bin/$CONFIG/Topaz.dll" "$MODS_DIR/Topaz.dll" || { echo "ERROR: deployed dll does not match build output" >&2; exit 1; }
 grep -q "\"Version\": \"$VERSION\"" "$MODS_DIR/Info.json" || { echo "ERROR: deployed Info.json does not carry Version $VERSION" >&2; exit 1; }
 
 echo "Deployed $(grep -o '"Version": "[^"]*"' "$MODS_DIR/Info.json") to $MODS_DIR"

@@ -752,7 +752,6 @@ namespace Topaz
         // UGUI settings panel preferences (new shell — see UI/).
         public float UiScale = 1.0f;
         public string UiFontName = "Paperlogy-4Regular";
-        public bool UiAccentCustom = false;
         // Amber out of the box, the topaz the mod is named for (the "Default" profile = these class
         // defaults); the "Azure" built-in profile restores the classic periwinkle. Sapphire is blue and
         // Quartz red, so each mod's windows say whose they are.
@@ -760,8 +759,6 @@ namespace Topaz
         public float UiAccentG = 0.694f;
         public float UiAccentB = 0.345f;
         // Panel dimensions are saved across sessions; position is not (always re-centered).
-        public float UiPanelWidth = 840f;
-        public float UiPanelHeight = 540f;
 
         public void EnsureDefaults()
         {

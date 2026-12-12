@@ -1,0 +1,19 @@
+{
+  "en-US": {
+    "ANCHOR_BOTTOM_CENTER": "Bottom Center",
+    "ANCHOR_BOTTOM_LEFT": "Bottom Left",
+    "ANCHOR_BOTTOM_RIGHT": "Bottom Right",
+    "ANCHOR_CLOSEST": "Closest",
+    "ANCHOR_MIDDLE_CENTER": "Middle Center",
+    "ANCHOR_MIDDLE_LEFT": "Middle Left",
+    "ANCHOR_MIDDLE_RIGHT": "Middle Right",
+    "ANCHOR_TOP_CENTER": "Top Center",
+    "ANCHOR_TOP_LEFT": "Top Left",
+    "ANCHOR_TOP_RIGHT": "Top Right",
+    "HOME": "Home",
+    "KEYVIEWER_FOOT_TITLE": "Foot Keys",
+    "KEYVIEWER_TABUB": "This Tabub Is Mine",
+    "KEYVIEWER_TITLE": "Key Viewer",
+    "TUF": "TUF"
+  }
+}

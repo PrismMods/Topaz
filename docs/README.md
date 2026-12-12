@@ -1,9 +1,9 @@
 # Topaz — Developer Documentation
 
 A HarmonyX / UnityModManager overlay mod for **A Dance of Fire and Ice (ADOFAI)**.
-Build: `xbuild Topaz.sln` (Mono, .NET 4.8) — never `dotnet build`. A handful of expected warnings (toolset version, obsolete Unity APIs).
+Build: `dotnet build Topaz/Topaz.csproj -c Debug` (`-c Release` for shipping; SDK project, netstandard2.1, output in `Topaz/bin/<Config>/`).
 
-The game is Unity 6 and ships TextMeshPro. **Everything Topaz draws renders via TMP** — the HUD (Overlay + KeyViewer), the settings panel, *and* the game's own text. The game keeps its legacy `UnityEngine.UI.Text` / 3D `TextMesh` components (its scripts hold typed references), but Topaz hides each original (`canvasRenderer` alpha 0) and draws a synced TMP child over it (`GameTextShadow` / `GameTextMeshShadow`), so the legacy `Font` is gone from the render path entirely. Fonts are `TMP_FontAsset`s built at runtime from the bundle and from user-dropped `.ttf`/`.otf` files. New `.cs` files must be added to `Topaz.csproj`'s explicit `<Compile>` list.
+The game is Unity 6 and ships TextMeshPro. **Everything Topaz draws renders via TMP** — the HUD (Overlay + KeyViewer), the settings panel, *and* the game's own text. The game keeps its legacy `UnityEngine.UI.Text` / 3D `TextMesh` components (its scripts hold typed references), but Topaz hides each original (`canvasRenderer` alpha 0) and draws a synced TMP child over it (`GameTextShadow` / `GameTextMeshShadow`), so the legacy `Font` is gone from the render path entirely. Fonts are `TMP_FontAsset`s built at runtime from the bundle and from user-dropped `.ttf`/`.otf` files. The SDK project picks up every `.cs` file under `Topaz/` by itself; do not add `<Compile>` items.
 
 Project philosophy: **minimal and lightweight, but highly customizable.**
 
@@ -14,7 +14,7 @@ Project philosophy: **minimal and lightweight, but highly customizable.**
 
 ## The settings panel
 
-- **[Settings Panel Shell](ui-shell.md)** — panel architecture, PageStack drill-in navigation, widget conventions (NavRow, cards, floating dropdown), hotkey, page conventions.
+- **[The menu](ui-shell.md)** — its pieces, the rules its pages follow, the hotkey and the master switch.
 - **[Settings Fields](settings.md)** — every serialized field in `Settings.cs` with defaults and purpose, plus `ColorGradient`/`ColorStop`.
 
 ## The HUD

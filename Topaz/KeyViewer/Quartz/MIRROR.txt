@@ -1,0 +1,130 @@
+# Quartz files mirrored into this folder. Only tools/mirror-quartz-kv.py writes here.
+# base: the Quartz commit the files were synced from. file: a mirrored source, Lang table or notice.
+# lib: a vendored DLL pinned by sha256. patch: an exact old string (must match once), its replacement, why.
+base ed2f5ff9ce77b2b9ae55ad9963bd84a89fbed28d
+
+# The runtime
+file Features/KeyViewer/CssAssetDownloader.cs
+file Features/KeyViewer/Js/KvJsAssemblies.cs
+file Features/KeyViewer/Js/KvJsKeyEventQueue.cs
+file Features/KeyViewer/Js/KvJsPlugin.cs
+file Features/KeyViewer/Js/KvJsRenderer.cs
+file Features/KeyViewer/Js/KvJsRuntime.Definition.cs
+file Features/KeyViewer/Js/KvJsRuntime.HostBridge.cs
+file Features/KeyViewer/Js/KvJsRuntime.PluginRuntime.cs
+file Features/KeyViewer/Js/KvJsRuntime.cs
+file Features/KeyViewer/Js/KvJsStorage.cs
+file Features/KeyViewer/Js/KvJsStyle.cs
+file Features/KeyViewer/Js/KvJsSvg.cs
+file Features/KeyViewer/Js/KvJsTemplate.cs
+file Features/KeyViewer/Js/KvJsVNode.cs
+file Features/KeyViewer/KeyViewerCss.Color.cs
+file Features/KeyViewer/KeyViewerCss.Map.cs
+file Features/KeyViewer/KeyViewerCss.Selectors.cs
+file Features/KeyViewer/KeyViewerCss.Tokens.cs
+file Features/KeyViewer/KeyViewerCss.Values.cs
+file Features/KeyViewer/KeyViewerCss.cs
+file Features/KeyViewer/KeyViewerCssModel.cs
+file Features/KeyViewer/KeyViewerOverlay.Boxes.cs
+file Features/KeyViewer/KeyViewerOverlay.Counts.cs
+file Features/KeyViewer/KeyViewerOverlay.Css.cs
+file Features/KeyViewer/KeyViewerOverlay.CssBuild.cs
+file Features/KeyViewer/KeyViewerOverlay.CssFont.cs
+file Features/KeyViewer/KeyViewerOverlay.CssStyle.cs
+file Features/KeyViewer/KeyViewerOverlay.CssTick.cs
+file Features/KeyViewer/KeyViewerOverlay.DmNote.cs
+file Features/KeyViewer/KeyViewerOverlay.DmNoteLayout.cs
+file Features/KeyViewer/KeyViewerOverlay.DmNoteParsing.cs
+file Features/KeyViewer/KeyViewerOverlay.Events.cs
+file Features/KeyViewer/KeyViewerOverlay.Graph.cs
+file Features/KeyViewer/KeyViewerOverlay.Image.cs
+file Features/KeyViewer/KeyViewerOverlay.Input.cs
+file Features/KeyViewer/KeyViewerOverlay.Js.cs
+file Features/KeyViewer/KeyViewerOverlay.Layout.cs
+file Features/KeyViewer/KeyViewerOverlay.LayoutSpecs.cs
+file Features/KeyViewer/KeyViewerOverlay.Lifecycle.cs
+file Features/KeyViewer/KeyViewerOverlay.Rain.cs
+file Features/KeyViewer/KeyViewerOverlay.Tabub.cs
+file Features/KeyViewer/KeyViewerOverlay.Update.cs
+file Features/KeyViewer/KeyViewerOverlay.cs
+file Features/KeyViewer/KeyViewerPersistence.cs
+file Features/KeyViewer/KeyViewerSettings.Serialization.cs
+file Features/KeyViewer/KeyViewerSettings.cs
+file Features/KeyViewer/KvExternalDriver.cs
+file Features/KeyViewer/KvImageSafety.cs
+file Features/KeyViewer/KvInput.cs
+file Features/KeyViewer/KvKeyLimiterBridge.cs
+file Features/KeyViewer/Layout/DmGradientSpec.cs
+file Features/KeyViewer/Layout/KvDocument.Images.cs
+file Features/KeyViewer/Layout/KvDocument.cs
+file Features/KeyViewer/Layout/KvEditEpoch.cs
+file Features/KeyViewer/Layout/KvEditOps.cs
+file Features/KeyViewer/Layout/KvElement.Style.cs
+file Features/KeyViewer/Layout/KvElement.Unity.cs
+file Features/KeyViewer/Layout/KvElement.cs
+file Features/KeyViewer/Layout/KvExportEmbedding.cs
+file Features/KeyViewer/Layout/KvExportShaping.cs
+file Features/KeyViewer/Layout/KvHistory.cs
+file Features/KeyViewer/Layout/KvKeyNames.cs
+file Features/KeyViewer/Layout/KvMigration.cs
+file Features/KeyViewer/Layout/KvMigrationPlan.cs
+file Features/KeyViewer/Layout/KvPresets.Full108.cs
+file Features/KeyViewer/Layout/KvPresets.cs
+file Features/KeyViewer/Layout/KvSnap.cs
+file Features/KeyViewer/Layout/KvStore.Transfer.cs
+file Features/KeyViewer/Layout/KvStore.cs
+file Features/KeyViewer/RainManager.cs
+file Features/KeyViewer/RainRenderer.cs
+
+# Support files: pure Quartz helpers the runtime calls
+file Async/MainThread.cs
+file Compat/Game/FileDialog.cs
+file Compat/Game/GameVersion.cs
+file Compat/Game/Refl.Game.cs
+file Compat/Game/Refl.cs
+file Compat/Game/TextCompat.cs
+file Core/Diag.cs
+file Core/OverlayCalibration.cs
+file IO/AtomicFile.cs
+file IO/IOUtils.cs
+file IO/Interface/ISettingsFile.cs
+file IO/SettingsFile.cs
+file Net/NetworkPolicy.cs
+file Overlay/OverlayAnchor.cs
+file Plugins/PluginIdentityResolver.cs
+file Resource/FontExempt.cs
+file Resource/OverlayFontScope.cs
+file Resource/ProceduralTexture.cs
+file UI/Utility/EmptyGraphic.cs
+file UI/Utility/LayoutIds.cs
+file UI/Utility/TMPTextShadow.cs
+file Utility/KeyCodes.cs
+
+# The data
+file Features/KeyViewer/Lang/en-US.json
+file Features/KeyViewer/Lang/ko-KR.json
+file Features/KeyViewer/libs/THIRD-PARTY-NOTICES.md
+lib Features/KeyViewer/libs/Jint.dll sha256 fd4d0fd29d52e55f4e1051b1f0da286420bdb44204c62460e7c01c49076428e8
+lib Features/KeyViewer/libs/Acornima.dll sha256 7a4e3e81699539161f8e8c8fd738c32feacc1a0f34b69dfd90a4d1c33d57905b
+lib Features/KeyViewer/libs/System.Runtime.CompilerServices.Unsafe.dll sha256 01748200f2400c742aa689f1f5101bd6298efdfd92c00c18f4fa473847235ba9
+
+# Declared patches
+patch canvas-name Features/KeyViewer/KeyViewerOverlay.Lifecycle.cs
+old: new GameObject("QuartzKeyViewerCanvas"
+new: new GameObject("TopazKeyViewerCanvas"
+why: GameObject.Find in either mod must never meet the other mod's canvas.
+
+patch dm-mouse Features/KeyViewer/KeyViewerOverlay.DmNoteParsing.cs
+old:         if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
+new:         if(normalized.Length == 6 && normalized.StartsWith("MOUSE", StringComparison.Ordinal) && normalized[5] >= '1' && normalized[5] <= '5') return KeyCode.Mouse0 + (normalized[5] - '1'); if(!char.IsDigit(normalized[0]) && Enum.TryParse(normalized, true, out KeyCode parsed)) return KeyCodes.Normalize(parsed);
+why: KvKeyNames.ToGlobalKey writes Mouse0..Mouse4 as MOUSE1..MOUSE5, but Enum.TryParse("MOUSE1") gives Mouse1 (the right button). Upper case only: raw names such as "Mouse5" (ToGlobalKeyOrRaw) must still reach Enum.TryParse.
+
+patch topaz-no-quartz-migration Features/KeyViewer/KeyViewerOverlay.cs
+old:         Layout.KvMigration.RunOnce(Conf);
+new:         // Topaz migrates its row presets through KvMigrate; Quartz's one-time migration would save its stock layout first.
+why: Quartz's migration reads the fresh KeyViewer.json's legacy Mode, finds an empty layout and saves its stock one, which Topaz's own migration would then adopt instead of converting the presets.
+
+patch topaz-folder Compat/Game/FileDialog.cs
+old:             + "native file dialog. Copy the file into the Quartz folder by hand instead.");
+new:             + "native file dialog. Copy the file into Topaz's mod folder by hand instead.");
+why: In Topaz the key viewer's files live in Topaz's mod folder, not Quartz's.
