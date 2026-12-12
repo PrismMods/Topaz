@@ -60,7 +60,7 @@ namespace Topaz.UI
                         Key = "avail:" + tag,
                         Title = Loc.T("Update available") + ": " + tag,
                         Hint = Loc.T("Click to update"),
-                        AutoHide = true,            // only the actionable card times out
+                        AutoHide = true,            // every card but the download's times out
                         OnClick = UpdateChecker.InstallLatest,
                     };
 
@@ -81,6 +81,7 @@ namespace Topaz.UI
                         Title = Loc.T("Update installed"),
                         Hint = Loc.T("Restart the game to apply it"),
                         Width = 400f,
+                        AutoHide = true,
                     };
 
                 case UpdateChecker.State.Failed:
@@ -89,6 +90,7 @@ namespace Topaz.UI
                         Key = "failed:" + UpdateChecker.StatusMessage,
                         Title = Loc.T("Update failed"),
                         Hint = UpdateChecker.StatusMessage,
+                        AutoHide = true,
                         OnClick = UpdateChecker.CheckNow,
                     };
 
