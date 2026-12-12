@@ -18,7 +18,7 @@ namespace Topaz.UI.Menu
             // A force reload rebuilds every panel, and relabels this one, in the new language.
             C.Dropdown(c, "Language", Bind(() => Mathf.Clamp(S.PanelLanguage, 0, 2), v => S.PanelLanguage = v,
                        () => { Apply(); MainClass.RequestForceReload(); }), o => o.Items = new[] { "Follow game", "English", "한국어" });
-            Slider(c, "UI scale", 0.5f, 2f, () => S.UiScale, UICore.ApplyScale, step: 0.05f, then: () => { Apply(); TopazMenu.Shell.ApplyLook(); });
+            TopazMenu.Shell.ScaleRow(c, "UI scale", Bind(() => S.UiScale, UICore.ApplyScale), 0.5f, 2f, 0.05f);
 
             c = Card(p, "Accent");
             C.Colour(c, "Accent color", Bind(() => new Color(S.UiAccentR, S.UiAccentG, S.UiAccentB, 1f),

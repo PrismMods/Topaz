@@ -289,6 +289,7 @@ namespace Topaz
             // ── Appearance tab ──────────────────────────────────────────────
             { "Scale",                              "크기" },
             { "UI scale",                           "UI 크기" },
+            { "Apply",                              "적용" },
             { "Font",                               "글꼴" },
             { "Accent",                             "강조 색" },
             { "Accent color",                       "강조 색상" },
