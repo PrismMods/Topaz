@@ -41,7 +41,7 @@ namespace Topaz.UI.Menu
             => Facet.Bind.To(get, v => { set(v); if (then != null) { then(); } else Apply(); });
 
         private static Facet.Control<bool> Toggle(VisualElement p, string label, Func<bool> get, Action<bool> set, string help = null, Action then = null)
-            => C.Toggle(p, label, Bind(get, set, then), o => o.Help = help);
+            => C.Toggle(p, label, Bind(get, set, then), o => o.Tooltip = help);
 
         private static void SwitchPage(VisualElement p, string label, Facet.Bind<bool> on, Action<VisualElement> build)
             => Left(C.ToggleSubPage(p, label, on, build));
@@ -59,6 +59,7 @@ namespace Topaz.UI.Menu
         {
             var s = c.Root.Q("control");
             c.Root.Insert(0, s);
+            s.style.marginLeft = 0f;
             s.style.marginRight = 10f;
         }
 
@@ -77,17 +78,18 @@ namespace Topaz.UI.Menu
             => C.Colour(p, label, Bind(() => get()?.ToColor() ?? or, c => set(new KvColor { R = c.r, G = c.g, B = c.b, A = c.a })),
                         o => o.Alpha = true);
 
-        private static VisualElement Page(VisualElement p, string title, string description = null, Facet.Bind<bool> on = null)
+        private static VisualElement Page(VisualElement p, string title, Facet.Bind<bool> on = null)
         {
-            var head = C.PageHeader(p, title, on, o => o.Description = description);
+            var head = C.PageHeader(p, title, on);
             PrismLib.UI.Toolkit.Suite.AlignHeader(head.Root);
             return p;
         }
 
+        // `help` shows while the pointer rests on the card.
         private static VisualElement Card(VisualElement p, string title, string help = null)
         {
             var card = C.Card(p, title);
-            if (help != null) Note(card, help);
+            if (help != null) Facet.Words.Tip(card.parent, help);
             return card;
         }
 

@@ -83,7 +83,7 @@ namespace Topaz.UI.Menu
 
         private static void HideUi(VisualElement p)
         {
-            Page(p, "Hide UI", "What you switch on here is hidden from the game's own HUD.", Bind(() => S.HideUiEnabled, v => S.HideUiEnabled = v));
+            Page(p, "Hide UI", Bind(() => S.HideUiEnabled, v => S.HideUiEnabled = v));
             Toggle(Card(p, null), "Hide all UI", () => S.HideAllUI, v => S.HideAllUI = v);
 
             // Hiding everything leaves nothing to choose below it.
@@ -121,7 +121,7 @@ namespace Topaz.UI.Menu
 
         private static void GameLayout(VisualElement p)
         {
-            Page(p, "Layout", "Where the game's own HUD sits, its size and its font.");
+            Page(p, "Layout");
             var c = Card(p, null);
             Button(c, "Edit UI on screen", () => TopazMenu.Shell.EditLayout(GameUiEditor.Open, () => GameUiEditor.IsActive));
             C.DangerButton(c, "Reset layout to Topaz defaults", () => { GameUiLayout.ResetAllToDefaults(); Apply(); });
@@ -153,17 +153,16 @@ namespace Topaz.UI.Menu
                 var card = Card(b, null);
                 Slider(card, "Size", 0.5f, 3f, () => S.GameJudgementScale, v => S.GameJudgementScale = v, then: GameFontApplier.RequestResize);
                 GameWeight(card, "judgement");
-                Note(b, "Hidden or shown on the Hide UI page.");
             });
             C.SubPage(c, "Level Name", LevelName);
             C.SubPage(c, "Error Meter", ErrorMeter);
 
-            c = Card(p, "Results Screen",
+            c = Card(p, "Results Screen");
+            Toggle(c, "Custom detailed results", () => S.CustomResults, v => S.CustomResults = v,
                 "Custom detailed results replaces the game's single block\n"
                 + "with one placeable field each.\n"
                 + "It follows the game's own \"detailed results\" setting:\n"
                 + "with that off, neither is shown.");
-            Toggle(c, "Custom detailed results", () => S.CustomResults, v => S.CustomResults = v);
             Button(c, "Edit results on screen", () => TopazMenu.Shell.EditLayout(GameUiEditor.OpenResults, () => GameUiEditor.IsActive));
             Slider(c, "Field spacing", 60f, 900f, () => S.ResultsFieldWidth, v => S.ResultsFieldWidth = v, "0", 5f);
             foreach (var e in Elements) if (GameUiLayout.IsResultsKey(e.Key)) Element(c, e.Key, e.Label, e.Text);
@@ -219,7 +218,6 @@ namespace Topaz.UI.Menu
             Slider(c, "Position Y", -500f, 500f, () => S.LevelNameY, v => S.LevelNameY = v, "0", 1f, moved);
             Slider(c, "Scale", 0.1f, 3f, () => S.LevelNameScale, v => S.LevelNameScale = v, then: moved);
             GameWeight(c, "levelname");
-            Note(b, "Hidden or shown on the Hide UI page.");
         }
 
         private static void ErrorMeter(VisualElement b)
@@ -231,7 +229,6 @@ namespace Topaz.UI.Menu
             Slider(c, "Position Y", -0.5f, 1.5f, () => S.GameErrorMeterY, v => S.GameErrorMeterY = v);
             Slider(c, "Scale", 0.1f, 5f, () => S.GameErrorMeterScale, v => S.GameErrorMeterScale = v);
             C.DangerButton(c, "Reset to default", () => { GameUiLayout.ResetMeter(); Apply(); });
-            Note(b, "Hidden or shown on the Hide UI page.");
         }
 
         private static void ResultsFieldPage(VisualElement b, ResultsFields.FieldDef d)

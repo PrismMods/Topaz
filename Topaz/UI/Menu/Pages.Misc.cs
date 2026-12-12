@@ -13,7 +13,7 @@ namespace Topaz.UI.Menu
 
         private static void Appearance(VisualElement p)
         {
-            Page(p, "Appearance", "Topaz's own panels: language, size, color, fonts and profiles.");
+            Page(p, "Appearance");
             var c = Card(p, "Language");
             // A force reload rebuilds every panel, and relabels this one, in the new language.
             C.Dropdown(c, "Language", Bind(() => Mathf.Clamp(S.PanelLanguage, 0, 2), v => S.PanelLanguage = v,
@@ -200,7 +200,7 @@ namespace Topaz.UI.Menu
         private static void MenuSettings(VisualElement p)
         {
             var shell = TopazMenu.Shell;
-            Page(p, "Settings", "How this menu looks and opens.");
+            Page(p, "Settings");
             var c = shell.SettingsCard(p, "Menu");
             C.Info(c, "Hotkey", () => "Alt+T");
             if (PrismBridge.Available) shell.PrismLinkRow(c, PrismBridge.ToggleSettings, () => PrismBridge.Available);

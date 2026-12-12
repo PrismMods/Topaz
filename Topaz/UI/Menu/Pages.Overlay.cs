@@ -15,7 +15,7 @@ namespace Topaz.UI.Menu
 
         private static void Stats(VisualElement p)
         {
-            Page(p, "Overlay", "The numbers Topaz draws while you play. A row's arrow opens its label, position and colors.", OverlayOn);
+            Page(p, "Overlay", OverlayOn);
 
             var stats = Card(p, "Stats");
             Stat(stats, "Progress", "progress", () => S.ShowProgress, v => S.ShowProgress = v, "Progress", () => S.ProgressLabel, v => S.ProgressLabel = v,
@@ -55,7 +55,6 @@ namespace Topaz.UI.Menu
             {
                 var card = Card(b, null);
                 Slider(card, "Height", 1f, 24f, () => S.ProgressBarHeight, v => S.ProgressBarHeight = v, "0", 1f);
-                Note(b, "Style 1: white fill along the top edge; flashes the Progress perfect color at 100%.");
             });
 
             var text = Card(p, "Text");
@@ -101,7 +100,7 @@ namespace Topaz.UI.Menu
 
         private static void Timing(VisualElement p)
         {
-            Page(p, "Timing", "Meters that show how early or late you hit.");
+            Page(p, "Timing");
             var card = Card(p, null);
             SwitchPage(card, "Timing Scale", Bind(() => S.ShowTimingScale, v => S.ShowTimingScale = v), b =>
             {
@@ -199,7 +198,7 @@ namespace Topaz.UI.Menu
 
         private static void Display(VisualElement p)
         {
-            Page(p, "Display", "Size, font and shadow shared by everything on the overlay.");
+            Page(p, "Display");
             var c = Card(p, null);
             Slider(c, "Overlay scale", 0.5f, 3f, () => S.Scale, v => S.Scale = v);
             Slider(c, "Row spacing", -10f, 30f, () => S.StatRowSpacing, v => S.StatRowSpacing = v, "0.0", 0.5f);
@@ -216,7 +215,7 @@ namespace Topaz.UI.Menu
 
         private static void Positions(VisualElement p)
         {
-            Page(p, "Positions", "Drag elements where you want them, on the real screen.");
+            Page(p, "Positions");
             var c = Card(p, null);
             Button(c, "Edit positions on screen", TopazMenu.Shell.EditLayout);
             C.DangerButton(c, "Reset all positions", () =>

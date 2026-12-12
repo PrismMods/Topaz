@@ -16,7 +16,7 @@ namespace Topaz.UI.Menu
 
         private static void KeyViewerPage(VisualElement p)
         {
-            Page(p, "Key Viewer", "The keys you press, drawn over the game.", Bind(() => S.ShowKeyViewer, v => S.ShowKeyViewer = v, KvRebuild));
+            Page(p, "Key Viewer", Bind(() => S.ShowKeyViewer, v => S.ShowKeyViewer = v, KvRebuild));
             KvSide(Card(p, "Hand"), false, () => S.ShowHandViewer, v => S.ShowHandViewer = v);
             KvSide(Card(p, "Foot"), true, () => S.ShowFootViewer, v => S.ShowFootViewer = v);
 
@@ -111,7 +111,8 @@ namespace Topaz.UI.Menu
 
             C.Text(Card(b, null), "Name", Bind(() => k.Name ?? "", v => k.Name = v));
 
-            var c = Card(b, "Keys",
+            var c = Card(b, "Keys");
+            Note(c,
                 "Click a key for its settings, right-click to rebind or\n"
                 + "delete it, drag it to move it along its row.\n"
                 + "With Rebind mode on, a click waits for the new key.\n"
