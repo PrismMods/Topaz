@@ -37,6 +37,8 @@ namespace Topaz
         {
             Logger = modEntry.Logger;
             ModPath = modEntry.Path;
+            // 7th Beat Games' modding rules: the game's own log must say it is modded.
+            Debug.Log("This game is modded (Topaz " + modEntry.Info.Version + ").");
             // Before settings load, so whatever comes over from a Bismuth install is what loads.
             FromBismuth.Run(ModPath);
             Settings = Settings.Load<Settings>(modEntry);
