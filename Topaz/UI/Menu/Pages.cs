@@ -41,7 +41,7 @@ namespace Topaz.UI.Menu
             => Facet.Bind.To(get, v => { set(v); if (then != null) { UICore.Stale = true; then(); } else Apply(); });
 
         private static Facet.Control<bool> Toggle(VisualElement p, string label, Func<bool> get, Action<bool> set, string help = null, Action then = null)
-            => Left(C.Toggle(p, label, Bind(get, set, then), o => o.Help = help));
+            => C.Toggle(p, label, Bind(get, set, then), o => o.Help = help);
 
         private static void SwitchPage(VisualElement p, string label, Facet.Bind<bool> on, Action<VisualElement> build)
             => Left(C.ToggleSubPage(p, label, on, build));
@@ -53,13 +53,13 @@ namespace Topaz.UI.Menu
             return body;
         }
 
-        // Celestine stands a switch before its label; Facet builds it at the row's end.
-        private static Facet.Control<bool> Left(Facet.Control<bool> c)
+        // As in Celestine, a switch with settings under it (a page, a group, the whole page) stands before its label;
+        // a plain one stays at the row's end.
+        private static void Left(Facet.Control<bool> c)
         {
             var s = c.Root.Q("control") ?? c.Input;   // a page header holds the switch itself
             c.Root.Insert(0, s);
             s.style.marginRight = 10f;
-            return c;
         }
 
         private static void Slider(VisualElement p, string label, float min, float max, Func<float> get, Action<float> set,

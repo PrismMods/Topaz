@@ -163,7 +163,7 @@ namespace Topaz.UI.Menu
             Button(dev, "Dump assets (sprites/textures)", GameProbe.DumpAssets, "Dump");
             C.Text(dev, "Component type", Facet.Bind.To(() => _component, v => _component = v));
             Button(dev, "Dump components", () => GameProbe.DumpComponents(_component), "Dump");
-            Left(C.Toggle(dev, "Trace font sweep", Facet.Bind.To(() => GameFontApplier.DiagEnabled, v => { GameFontApplier.DiagEnabled = v; TraceFilter(); })));
+            C.Toggle(dev, "Trace font sweep", Facet.Bind.To(() => GameFontApplier.DiagEnabled, v => { GameFontApplier.DiagEnabled = v; TraceFilter(); }));
         }
 
         private static string _component = "";
