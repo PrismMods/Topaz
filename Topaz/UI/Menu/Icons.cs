@@ -11,6 +11,10 @@ namespace Topaz.UI.Menu
         private static Shape Box(float x, float y, float w, float h, float r = 1f, float line = 0f)
             => new Shape { X = x, Y = y, W = w, H = h, R = r, Line = line };
 
+        // A line with round ends between two points: W and H hold the second, a negative Line marks it.
+        private static Shape Stroke(float x, float y, float x2, float y2)
+            => new Shape { X = x, Y = y, W = x2, H = y2, R = .7f, Line = -1f };
+
         internal static readonly Texture2D
             Overlay = Make(Box(1, 2, 14, 12, 2, 1.5f), Box(4, 5, 5, 1.5f, .7f), Box(4, 8, 8, 1.5f, .7f)),
             Keys = Make(Box(1, 2, 6, 6, 1.5f, 1.5f), Box(9, 2, 6, 6, 1.5f, 1.5f), Box(1, 10, 14, 4, 1.5f, 1.5f)),
@@ -18,7 +22,10 @@ namespace Topaz.UI.Menu
             Game = Make(Box(1, 1, 6, 6, 1.5f, 1.5f), Box(9, 1, 6, 6, 1.5f, 1.5f), Box(1, 9, 6, 6, 1.5f, 1.5f), Box(9, 9, 6, 6, 1.5f)),
             Look = Make(Box(1, 1, 14, 14, 7, 1.5f), Box(4.2f, 4.2f, 7.6f, 7.6f, 3.8f)),
             Misc = Make(Box(1, 6.5f, 3, 3, 1.5f), Box(6.5f, 6.5f, 3, 3, 1.5f), Box(12, 6.5f, 3, 3, 1.5f)),
-            Cog = Make(Box(1, 3.3f, 14, 1.5f, .7f), Box(4, 2, 4, 4, 2), Box(1, 11.3f, 14, 1.5f, .7f), Box(9, 10, 4, 4, 2));
+            Cog = Make(Box(1, 3.3f, 14, 1.5f, .7f), Box(4, 2, 4, 4, 2), Box(1, 11.3f, 14, 1.5f, .7f), Box(9, 10, 4, 4, 2)),
+            Move = Make(Stroke(8, 1.5f, 8, 14.5f), Stroke(1.5f, 8, 14.5f, 8),
+                        Stroke(6, 3.5f, 8, 1.5f), Stroke(10, 3.5f, 8, 1.5f), Stroke(6, 12.5f, 8, 14.5f), Stroke(10, 12.5f, 8, 14.5f),
+                        Stroke(3.5f, 6, 1.5f, 8), Stroke(3.5f, 10, 1.5f, 8), Stroke(12.5f, 6, 14.5f, 8), Stroke(12.5f, 10, 14.5f, 8));
 
         private static Texture2D Make(params Shape[] shapes)
         {
@@ -41,6 +48,11 @@ namespace Topaz.UI.Menu
 
         private static float Distance(Shape s, float x, float y)
         {
+            if (s.Line < 0f)
+            {
+                Vector2 a = new Vector2(s.X, s.Y), ab = new Vector2(s.W, s.H) - a, ap = new Vector2(x, y) - a;
+                return (ap - ab * Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude)).magnitude - s.R;
+            }
             float qx = Mathf.Abs(x - s.X - s.W / 2f) - s.W / 2f + s.R, qy = Mathf.Abs(y - s.Y - s.H / 2f) - s.H / 2f + s.R;
             float d = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - s.R;
             return s.Line > 0f ? Mathf.Abs(d + s.Line / 2f) - s.Line / 2f : d;

@@ -95,7 +95,7 @@ namespace Topaz.UI.Menu
             });
 
             private List<SuiteCategory> _categories;
-            private Background? _logo, _crystal;
+            private Background? _crystal;
 
             private static Texture2D LoadLogo(string name)
             {
@@ -112,7 +112,6 @@ namespace Topaz.UI.Menu
             public override Facet.Host Host => _host;
             public override string WindowId => "topaz.settings";
             public override string Title => "Topaz";
-            public override Background? Logo => _logo ?? (_logo = Background.FromTexture2D(LoadLogo("Topaz.Logo.png")));
             public override Background? HeaderLogo => _crystal ?? (_crystal = Background.FromTexture2D(LoadLogo("Topaz.Crystal.png")));
             public override string Version => "v" + MainClass.Version;
             public override bool SidebarButton => false;
@@ -154,7 +153,7 @@ namespace Topaz.UI.Menu
 
             public override IList<SuiteHubButton> HubButtons() => new[]
             {
-                new SuiteHubButton { Id = "edit-layout", Label = "Edit Positions",
+                new SuiteHubButton { Id = "edit-layout", Label = "Edit Positions", Icon = Background.FromTexture2D(Icons.Move),
                                      Click = LocationEditor.Open, Showing = () => GameUiEditor.IsActive },
             };
         }
