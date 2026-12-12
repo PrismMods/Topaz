@@ -47,6 +47,7 @@ namespace Topaz.UI
             var host = Menu.TopazMenu.Shell.Adapter.Host;   // the menu's host, so the card wears its theme and fonts
             _surface = new Facet.Surface(host, "topaz.positions", Facet.Layer.Window);
             if (_surface.Root == null) return;
+            PrismLib.UI.Toolkit.FocusRing.PointerBlurs(_surface.Root);   // a click leaves no outline; Tab still shows one
             // The wheel scales a handle and Shift locks a drag, so the game's input stays open. Escape hides the card:
             // that ends the editor, and the game must not open its pause menu on the same press.
             _surface.BlocksGameInput = false;
