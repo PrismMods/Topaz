@@ -28,7 +28,27 @@ namespace Topaz.UI.Menu
             return s;
         }
 
+        // An arrow to the left over a line that turns back under it: undo. The other way round: redo.
+        private static Shape[] Turn(bool redo)
+        {
+            var at = new Vector2[11];
+            at[0] = new Vector2(2f, 5.6f);
+            for (int i = 0; i <= 8; i++)
+            {
+                float a = (i / 8f - .5f) * Mathf.PI;
+                at[i + 1] = new Vector2(10.2f + 3.6f * Mathf.Cos(a), 9.2f + 3.6f * Mathf.Sin(a));
+            }
+            at[10] = new Vector2(6.8f, 12.8f);
+            var s = new Shape[12];
+            for (int i = 0; i < 10; i++) s[i] = Stroke(at[i].x, at[i].y, at[i + 1].x, at[i + 1].y);
+            s[10] = Stroke(5.2f, 2.4f, 2f, 5.6f);
+            s[11] = Stroke(5.2f, 8.8f, 2f, 5.6f);
+            if (redo) for (int i = 0; i < s.Length; i++) { s[i].X = 16f - s[i].X; s[i].W = 16f - s[i].W; }
+            return s;
+        }
+
         internal static readonly Texture2D
+            Undo = Make(Turn(false)), Redo = Make(Turn(true)),
             Overlay = Make(Box(1, 2, 14, 12, 2, 1.5f), Box(4, 5, 5, 1.5f, .7f), Box(4, 8, 8, 1.5f, .7f)),
             Keys = Make(Box(1, 2, 6, 6, 1.5f, 1.5f), Box(9, 2, 6, 6, 1.5f, 1.5f), Box(1, 10, 14, 4, 1.5f, 1.5f)),
             Input = Make(Box(1, 3, 14, 10, 2, 1.5f), Box(4, 6, 1.6f, 1.6f, .4f), Box(7.2f, 6, 1.6f, 1.6f, .4f), Box(10.4f, 6, 1.6f, 1.6f, .4f), Box(5, 9, 6, 1.5f, .7f)),

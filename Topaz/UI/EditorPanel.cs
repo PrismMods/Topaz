@@ -7,12 +7,16 @@ namespace Topaz.UI
 {
     /* The card beside GameUiEditor's handles: the layers, every element of the open layer (so one that
        overlaps another, or sits off the screen, can still be picked) and the picked one's exact place.
-       Apart from the editor, which MainClass also closes where no Facet is loaded. */
+       Apart from the editor, which MainClass also closes where no Facet is loaded.
+       Measures are Celestine's: controls 31 high with text of 13, rows 34 high and 2 apart. */
     internal static class EditorPanel
     {
-        private const float Width = 288f, ListHeight = 340f;
+        private const float Width = 300f, ListHeight = 360f;   // ten rows
+        // Fills stand Edge inside the card, and all text on the left starts Inset further in.
+        private const float Edge = 10f, Inset = 10f, ControlHeight = 31f, RowHeight = 34f, Gap = 2f;
+        private const float In = 0.22f, Out = 0.16f, Rise = 0.04f;   // Celestine's window motion
 
-        private static Facet.Surface _surface;
+        private static Facet.Surface _surface, _leaving;   // _leaving: closed, still fading out
         private static VisualElement _card, _list;
         // The card's corner in panel points, kept for the session once the player has moved it.
         private static Vector2? _at;
@@ -22,7 +26,7 @@ namespace Topaz.UI
         {
             public LocHandle Handle;
             public Button Button;
-            public Label Note;
+            public Label Name, Note;
             public bool? Shown, Selected;
         }
 
@@ -34,10 +38,12 @@ namespace Topaz.UI
         private static readonly Facet.Look Entry = new Facet.Look
         {
             Text = Facet.Role.Text, HoverBg = Facet.Role.Row, SelectedBg = Facet.Role.RowHover, FocusBorder = Facet.Role.Focus,
+            DisabledOpacity = 1f,   // an element that is off is told by its grey name
         };
 
         internal static void Open()
         {
+            Leave();
             var host = Menu.TopazMenu.Shell.Adapter.Host;   // the menu's host, so the card wears its theme and fonts
             _surface = new Facet.Surface(host, "topaz.positions", Facet.Layer.Window);
             if (_surface.Root == null) return;
@@ -54,8 +60,8 @@ namespace Topaz.UI
             _card.style.transformOrigin = new TransformOrigin(0f, 0f);
             float scale = Menu.TopazMenu.Shell.Adapter.Scale;
             _card.style.scale = new Scale(new Vector3(scale, scale, 1f));
-            Facet.Ui.SetRadius(_card, 5f);
-            Facet.Ui.SetPadding(_card, 10f);
+            Facet.Ui.SetRadius(_card, 6f);
+            Facet.Ui.SetPadding(_card, Edge);
             Facet.Events.On(_card, (GeometryChangedEvent _) => Place());
             Facet.Events.On(_surface.Root, (GeometryChangedEvent _) => Place());
 
@@ -67,14 +73,51 @@ namespace Topaz.UI
             Fields();
             Rebuild();
             Facet.Ui.Every(_card, 50, Sync);
+            Move(_surface, _card, true);
         }
 
         internal static void Close()
         {
             var s = _surface;
+            var card = _card;
             _surface = null;
             _card = _list = null;
             _rows.Clear();
+            if (s == null) return;
+            s.Visible = false;
+            _leaving = s;
+            Move(s, card, false);
+        }
+
+        // Up into place as it fades in, back down as it goes. Like the Prism windows' (SuiteMotion, internal there).
+        private static void Move(Facet.Surface s, VisualElement card, bool show)
+        {
+            var root = s.Root;
+            int ms = Mathf.RoundToInt((show ? In : Out) * 1000f * Facet.Anim.Speed);
+            if (ms <= 0 || root?.panel == null) { if (!show) Leave(); return; }
+            root.style.display = DisplayStyle.Flex;   // a hidden surface is off already
+            Func<bool> current = () => (show ? _surface : _leaving) == s;
+            Action<VisualElement, float> at = (e, t) =>
+            {
+                if (!current()) return;   // closed while still opening
+                float k = show ? Facet.Anim.Ease(t) : (1f - t) * (1f - t) * (1f - t), h = root.layout.height;
+                e.style.opacity = k;
+                card.style.translate = new Translate(0f, float.IsNaN(h) ? 0f : (1f - k) * h * Rise);
+            };
+            at(root, 0f);
+            // From the next frame: the one that builds the card is a long one.
+            root.schedule.Execute(() =>
+            {
+                if (!current()) return;
+                var move = root.experimental.animation.Start(0f, 1f, ms, at);
+                if (!show) move.OnCompleted(() => { if (current()) Leave(); });
+            });
+        }
+
+        private static void Leave()
+        {
+            var s = _leaving;
+            _leaving = null;
             s?.Dispose();
         }
 
@@ -87,12 +130,12 @@ namespace Topaz.UI
         private static void Header()
         {
             var head = Facet.Ui.Row(_card);
-            head.style.marginBottom = 8f;
-            var title = Facet.Ui.Text(head, "Edit Positions", 15f);
+            head.style.marginBottom = Edge;
+            var title = Facet.Ui.Text(head, "Edit Positions", 16f);
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.flexGrow = 1f;
-            title.style.height = 30f;
-            title.style.paddingLeft = 8f;
+            title.style.height = ControlHeight;
+            title.style.paddingLeft = Inset;
             title.style.unityTextAlign = TextAnchor.MiddleLeft;
             Facet.Words.Tip(title, "Drag to move (Shift: 1 axis)  ·  Grips / scroll to scale  ·  Knob to rotate (Shift: 15°)  ·  Right-click reset  ·  Ctrl/⌘+Z undo");
 
@@ -106,17 +149,37 @@ namespace Topaz.UI
 
             var tools = Facet.Controls.Toolbar(head);
             tools.UndoRedo();
-            foreach (var b in tools.Root.Query<Button>().ToList()) b.style.fontSize = 22f;
+            var icons = new[] { Menu.Icons.Undo, Menu.Icons.Redo };
+            var arrows = tools.Root.Query<Button>().ToList();
+            for (int i = 0; i < arrows.Count; i++)
+            {
+                var b = arrows[i];
+                b.text = "";
+                b.style.width = b.style.height = ControlHeight;
+                b.style.marginLeft = 0f;
+                b.style.backgroundImage = icons[i];
+                b.style.backgroundSize = new BackgroundSize(16f, 16f);
+                b.style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+                Facet.Paint.Tint(b, Facet.Role.Text);
+            }
             var items = tools.Root[0];
             items.style.paddingLeft = 0f;
-            items.style.paddingRight = 4f;
+            items.style.paddingRight = 6f;
 
             var done = Facet.Ui.Btn(head, "Done", GameUiEditor.Close);
             done.name = "positions-done";
             Facet.Paint.Look(done, Facet.Theme.For(done).Looks.AccentButton);
-            done.style.height = 28f;
-            done.style.marginRight = 0f;
-            done.style.paddingLeft = done.style.paddingRight = 12f;
+            Control(done, 12f);
+        }
+
+        private static void Control(Button b, float pad)
+        {
+            b.style.height = ControlHeight;
+            b.style.fontSize = 13f;
+            b.style.marginRight = 0f;
+            b.style.unityTextAlign = TextAnchor.MiddleCenter;
+            b.style.paddingTop = b.style.paddingBottom = 0f;
+            b.style.paddingLeft = b.style.paddingRight = pad;
         }
 
         private static void Layers()
@@ -125,12 +188,11 @@ namespace Topaz.UI
                 new[] { GameUiEditor.Layer.GameUi, GameUiEditor.Layer.Overlay, GameUiEditor.Layer.Results },
                 l => l == GameUiEditor.Layer.GameUi ? "Game UI" : l.ToString()).Root;
             bar.name = "positions-layers";
-            bar.style.marginBottom = 8f;
+            bar.style.marginBottom = Edge;
             foreach (var b in bar.Query<Button>().ToList())
             {
                 Facet.Paint.Look(b, Quiet);
-                b.style.height = 28f;
-                b.style.paddingLeft = b.style.paddingRight = 9f;
+                Control(b, Inset - 1f);   // its border is the last unit
             }
         }
 
@@ -138,8 +200,9 @@ namespace Topaz.UI
         {
             var line = Facet.Ui.Box(_card);
             line.style.height = 1f;
-            line.style.marginTop = line.style.marginBottom = 8f;
-            Facet.Paint.Bg(line, Facet.Role.Line);
+            line.style.marginTop = Edge - Gap;   // the last row keeps its Gap
+            line.style.marginBottom = Edge;
+            line.style.backgroundColor = new Color(1f, 1f, 1f, 0.06f);
 
             // The element's middle, as a share of the screen from its bottom left: 50 and 50 is dead centre.
             Number("Horizontal", "0.0'%'", h => h.Middle.x, (h, v) => h.MoveTo(new Vector2(v, h.Middle.y)), h => !h.LockX);
@@ -149,30 +212,40 @@ namespace Topaz.UI
 
             var foot = Facet.Ui.Row(_card);
             foot.style.justifyContent = Justify.FlexEnd;
-            foot.style.marginTop = 6f;
-            foot.style.paddingRight = 4f;
+            foot.style.marginTop = Edge - Gap;
             var reset = Facet.Ui.Btn(foot, "Reset", () => LocHandle.Selected?.ResetNow());
             reset.name = "positions-reset";
-            reset.style.height = 28f;
-            reset.style.marginRight = 0f;
-            reset.style.paddingLeft = reset.style.paddingRight = 12f;
+            Control(reset, 12f);
         }
 
         // A typed value of the picked element. EditorUndo records it, like a drag, so the row itself does not.
         private static void Number(string label, string format, Func<LocHandle, float> get, Action<LocHandle, float> set,
                                    Func<LocHandle, bool> enabled = null, Func<LocHandle, bool> visible = null)
         {
-            Facet.Controls.Number(_card, label, Facet.Bind.To(
-                () => { var h = LocHandle.Selected; return h != null && (visible == null || visible(h)) ? get(h) : 0f; },
+            // The handles go before the card has faded out: until then it keeps what it last showed.
+            float last = 0f;
+            bool on = true, seen = true;
+            var row = Facet.Controls.Number(_card, label, Facet.Bind.To(
+                () => { var h = LocHandle.Selected; return _surface == null ? last : last = h != null && (visible == null || visible(h)) ? get(h) : 0f; },
                 v => { var h = LocHandle.Selected; if (h != null) h.Edit(() => set(h, v)); }),
                 o =>
                 {
                     o.Id = "positions-" + label;
                     o.Format = format;
                     o.Undoable = false;
-                    o.EnabledWhen = () => LocHandle.Selected != null && (enabled == null || enabled(LocHandle.Selected));
-                    if (visible != null) o.VisibleWhen = () => LocHandle.Selected != null && visible(LocHandle.Selected);
-                });
+                    o.EnabledWhen = () => _surface == null ? on : on = LocHandle.Selected != null && (enabled == null || enabled(LocHandle.Selected));
+                    if (visible != null) o.VisibleWhen = () => _surface == null ? seen : seen = LocHandle.Selected != null && visible(LocHandle.Selected);
+                }).Root;
+            row.style.minHeight = ControlHeight;
+            row.style.marginBottom = Gap;
+            row.style.paddingLeft = Inset;
+            row.style.paddingRight = 0f;
+            var box = row.Q("unity-text-input");
+            box.style.height = ControlHeight;
+            box.style.justifyContent = Justify.Center;
+            box.style.paddingTop = box.style.paddingBottom = 0f;
+            box.style.paddingLeft = box.style.paddingRight = 8f;
+            row.Q<TextField>().style.fontSize = 13f;
         }
 
         /// The open layer's elements afresh, after GameUiEditor has made their handles.
@@ -189,11 +262,11 @@ namespace Topaz.UI
                 Facet.Paint.Look(b, Entry);
                 b.style.flexDirection = FlexDirection.Row;
                 b.style.alignItems = Align.Center;
-                b.style.height = 28f;
-                b.style.marginRight = 0f;
-                b.style.marginBottom = 2f;
-                b.style.paddingLeft = b.style.paddingRight = 10f;
-                var name = Facet.Ui.Text(b, h.Label);
+                Control(b, Inset - 1f);
+                b.style.height = RowHeight;
+                b.style.flexShrink = 0f;
+                b.style.marginBottom = Gap;
+                var name = row.Name = Facet.Ui.Text(b, h.Label);
                 name.pickingMode = PickingMode.Ignore;
                 name.style.flexGrow = 1f;
                 name.style.flexShrink = 1f;
@@ -219,6 +292,7 @@ namespace Topaz.UI
                 {
                     r.Shown = shown;
                     Facet.Paint.Enable(r.Button, shown);
+                    Facet.Paint.Fg(r.Name, shown ? Facet.Role.Text : Facet.Role.TextMuted);
                     r.Note.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
                 }
                 if (r.Selected != selected)
