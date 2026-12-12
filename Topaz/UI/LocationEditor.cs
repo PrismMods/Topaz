@@ -236,8 +236,9 @@ namespace Topaz.UI
         private readonly List<GameObject> _grips = new List<GameObject>();
 
         private static readonly Color RestLine = new Color(1f, 1f, 1f, 0.35f), HoverLine = new Color(1f, 1f, 1f, 0.8f),
-            TagBg = new Color32(0x1C, 0x1C, 0x1C, 0xFF);
-        private const float TagH = 22f, TagGap = 7f, KnobOut = 24f;
+            InkDark = new Color32(0x1C, 0x1C, 0x1C, 0xFF),
+            Note = new Color32(0x32, 0x32, 0x32, 0xFF), NoteEdge = new Color32(0x3A, 0x3A, 0x3A, 0xFF);   // Celestine's hover note
+        private const float TagH = 28f, TagGap = 7f, KnobOut = 24f;
 
         // The look for this frame's state. `min` and `size` are the handle's box in editor-canvas units.
         private void Dress(Vector2 min, Vector2 size)
@@ -254,10 +255,10 @@ namespace Topaz.UI
             if (_tag != null && _tag.gameObject.activeSelf != named) _tag.gameObject.SetActive(named);
             if (named)
             {
-                _tagBg.color = selected ? Theme.Accent : TagBg;
+                _tagBg.color = selected ? Theme.Accent : Note;
                 _tagBg.BorderWidth = selected ? 0f : 1f;
                 _tagText.color = selected ? Ink(Theme.Accent) : Theme.Text;
-                float w = _tagText.preferredWidth + 16f;
+                float w = _tagText.preferredWidth + 20f;
                 _tag.sizeDelta = new Vector2(w, TagH);
                 // Above the box, else under it, else inside its top: never off the screen.
                 float y = tagAbove ? size.y + TagGap : min.y - TagGap - TagH >= 0f ? -TagGap - TagH : size.y - TagGap - TagH;
@@ -277,7 +278,7 @@ namespace Topaz.UI
         }
 
         // Dark or light text, whichever reads on the accent.
-        private static Color Ink(Color on) => 0.3f * on.r + 0.59f * on.g + 0.11f * on.b > 0.5f ? (Color)TagBg : Color.white;
+        private static Color Ink(Color on) => 0.3f * on.r + 0.59f * on.g + 0.11f * on.b > 0.5f ? (Color)InkDark : Color.white;
 
         private void MakeTag()
         {
@@ -287,9 +288,9 @@ namespace Topaz.UI
             _tagBg = go.AddComponent<RoundedRectGraphic>();
             _tagBg.Radius = 3f;
             _tagBg.AAFringe = 0.5f;
-            _tagBg.BorderColor = new Color32(0x50, 0x50, 0x50, 0xFF);
+            _tagBg.BorderColor = NoteEdge;
             _tagBg.raycastTarget = false;
-            _tagText = UIBuilder.Label(go.transform, Loc.T(Label), 13, TextAnchor.MiddleCenter, Theme.Text);
+            _tagText = UIBuilder.Label(go.transform, Loc.T(Label), 12, TextAnchor.MiddleCenter, Theme.Text);
         }
 
         // Handle center in screen pixels (SSO canvas world units are screen px).
