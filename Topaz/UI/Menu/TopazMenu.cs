@@ -113,7 +113,6 @@ namespace Topaz.UI.Menu
             public override string WindowId => "topaz.menu";
             public override string Title => "Topaz";
             public override Background? Logo => _logo ?? (_logo = Background.FromTexture2D(LoadLogo()));
-            public override string HubName => null;
             public override string HomePage => "overlay.stats";
             public override float Scale => Mathf.Clamp(S.UiScale, 0.5f, 2f);
             public override bool BlockInput => S.BlockInputsWhileMenuOpen;
