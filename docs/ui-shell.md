@@ -51,11 +51,23 @@ Subpage bodies are built **at push time**, so they always read current runtime s
 
 ## Hotkey
 
-Toggle: **Ctrl + T** only, in `UICore.HandleUpdate`.
+**Alt + T** (`UICore.HandleUpdate`): closes this panel when it is open, else toggles the new menu's hub through
+`PrismBridge.ToggleMenu`. Letters under Option are read through `PrismBridge.KeyDown`, because Unity's `Input`
+drops some of them on macOS.
 
-**macOS dead-key gotcha:** the original `Alt + B` binding does not work on macOS. Option (Unity's `LeftAlt`) is a system-level dead-key modifier — Option+B is reserved for typing `∫`, and the B keystroke is swallowed before reaching `Input.GetKeyDown(KeyCode.T)`. Diagnosed via `Input.anyKeyDown` logging: Alt-alone fired, Space fired, but a B keydown was never observed during Option+B chords. Cmd and Ctrl have no such behavior. Function keys (F1–F12) bypass the issue entirely since no modifier is held.
+## The new menu (`UI/Menu`)
 
-This applies to all future hotkeys: **never bind Option + letter on macOS.** Cmd, Ctrl, Shift, or single function keys only.
+PrismLib's suite shell wearing Celestine's look: `TopazMenu` (host, adapter, hub), `Pages*.cs` (one method per page),
+`Icons` (the rail's pictograms, drawn in code). This uGUI panel stays as its fallback and as the home of the key
+viewer's preset editor.
+
+- **Doors.** The shell is newer than some PrismLib.UI copies another mod may have loaded first, so only
+  `PrismBridge`'s NoInlining methods name `TopazMenu`. When one throws, Alt + T opens this panel for the rest of the session.
+- **Labels are `Loc` keys**, the same ones the uGUI pages use. Help text written with line breaks for the uGUI popups is
+  joined into one wrapping paragraph.
+- **One apply path.** A change runs `UICore.OnSettingsChanged`, as here, and sets `UICore.Stale`: the uGUI panel reads
+  its settings when it is built, so its next `Open` rebuilds it.
+- **Reloads.** `MainClass.DoForceReload` (language, font packs, profile load) relabels the menu through `PrismBridge.RelabelMenu`.
 
 ## Loader-loop driver
 
@@ -65,7 +77,7 @@ This applies to all future hotkeys: **never bind Option + letter on macOS.** Cmd
 
 ## Master switch (rail)
 
-`TabRail.AddMasterSwitch` pins a toggle row to the bottom of the tab rail (wired in `MainClass.BuildUI` → `MainClass.SetMasterEnabled`). It drives `Settings.ModEnabled` (persisted) and flips `MainClass.EnableFeatures()` / `DisableFeatures()` — the same feature set the UMM checkbox controls, split so the **shell survives**: panel, Ctrl+T hotkey, fonts, and update checker stay alive while everything the mod does *to the game* (Harmony patches, Overlay, KeyViewer, `GameUiLayout` wrappers, `GameFontApplier` restyle) is torn down and restored. `MainClass.FeaturesOn` is the runtime gate: `GameFontApplier.Enabled`, `GameUiLayout.Reapply/ApplyOne/ApplyErrorMeter`, and the scene-unload optimization all check it, so editing settings in a master-off panel never touches game objects. A master-off state persists across restarts (a master-off launch never patches at all); the UMM toggle (`StopMod`) additionally disposes the shell.
+`TabRail.AddMasterSwitch` pins a toggle row to the bottom of the tab rail (wired in `MainClass.BuildUI` → `MainClass.SetMasterEnabled`). It drives `Settings.ModEnabled` (persisted) and flips `MainClass.EnableFeatures()` / `DisableFeatures()` — the same feature set the UMM checkbox controls, split so the **shell survives**: panel, Alt+T hotkey, fonts, and update checker stay alive while everything the mod does *to the game* (Harmony patches, Overlay, KeyViewer, `GameUiLayout` wrappers, `GameFontApplier` restyle) is torn down and restored. `MainClass.FeaturesOn` is the runtime gate: `GameFontApplier.Enabled`, `GameUiLayout.Reapply/ApplyOne/ApplyErrorMeter`, and the scene-unload optimization all check it, so editing settings in a master-off panel never touches game objects. A master-off state persists across restarts (a master-off launch never patches at all); the UMM toggle (`StopMod`) additionally disposes the shell.
 
 ## Settings UI pages (`UI/Pages/`)
 

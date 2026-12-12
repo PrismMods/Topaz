@@ -64,7 +64,7 @@ namespace Topaz
         {
             GUILayout.Label("Settings live in the in-game panel (Alt+T).");
             if (GUILayout.Button("Open Settings Panel", GUILayout.ExpandWidth(false)))
-                UICore.Open();
+                PrismBridge.OpenMenu();
         }
 
         private static void OnSaveGUI(UnityModManager.ModEntry modEntry)
@@ -406,6 +406,8 @@ namespace Topaz
             UICore.Tabs.AddMasterSwitch("Mod enabled", Settings.ModEnabled, SetMasterEnabled);
         }
 
+        internal static void RebuildPanel() { UICore.Dispose(); BuildUI(); }
+
         // Misc → Debug "Force reload": re-scan fonts (pick up newly dropped files), rebuild the
         // panel so the pickers show them, and reapply everything — without a UMM reload. Set via
         // a flag and run from Tick so the panel isn't torn down inside its button's handler.
@@ -433,7 +435,9 @@ namespace Topaz
                     KeyLimiter.Apply(Settings);
                     GameUiLayout.Reapply();
                 }
+                UICore.Stale = false;
                 if (wasOpen) UICore.Open();
+                PrismBridge.RelabelMenu();
                 // A prior pending set (rapid double reload) is unreferenced by now — drop it.
                 if (_oldFonts != null) FontLoader.DestroyTmpAssets(_oldFonts);
                 _oldFonts = oldFonts;

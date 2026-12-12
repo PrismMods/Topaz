@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using PrismLib.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Topaz.UI.Menu
+{
+    /* Topaz's menu on PrismLib's suite shell: the hub Alt+T opens and the window behind it. Only
+       PrismBridge's NoInlining doors reach this class, because the shell is newer than some
+       PrismLib.UI copies another mod may have loaded first; without it Alt+T opens the uGUI panel. */
+    internal static class TopazMenu
+    {
+        private static SuiteShell _shell;
+        private static SuiteHub _hub;
+
+        internal static SuiteShell Shell
+        {
+            get
+            {
+                if (_shell != null) return _shell;
+                _shell = new SuiteShell(new Adapter());
+                _shell.Hidden += MainClass.PersistNow;   // UMM saves only from its own window and on quit
+                Dress();
+                return _shell;
+            }
+        }
+
+        internal static void ToggleHub()
+        {
+            if (_hub == null) _hub = new SuiteHub(Shell);
+            Dress();
+            _hub.Toggle();
+        }
+
+        internal static void Open(string page = null) { Dress(); Shell.Open(page); }
+
+        internal static void Tick()
+        {
+            if (_shell != null) _shell.Tick();
+            if (_hub != null) _hub.Tick();
+        }
+
+        /// A force reload: the language, the fonts or, with a profile, any setting changed. The page is built
+        /// again because its gradient editors hold the objects a loaded profile replaced.
+        internal static void Relabel()
+        {
+            if (_shell == null) return;
+            _shell.Adapter.Host.RelabelSurfaces();
+            Dress();
+            _shell.ApplyLook();
+            _shell.Nav?.Refresh();
+        }
+
+        internal static void Dispose()
+        {
+            if (_hub != null) { _hub.Dispose(); _hub = null; }
+            if (_shell != null) { _shell.Dispose(); _shell = null; }
+        }
+
+        internal static void Dress()
+        {
+            if (_shell != null && _shell.Adapter.Host.Theme[Facet.Role.Accent] != Theme.Accent)
+                _shell.Adapter.Host.Theme.SetAccent(Theme.Accent);
+        }
+
+        /// The same notification the uGUI pages raise, so both panels drive one apply path.
+        internal static void Apply()
+        {
+            UICore.Stale = true;
+            UICore.OnSettingsChanged?.Invoke();
+        }
+
+        internal static void OpenClassic() { Shell.Hide(); UICore.Open(); }
+
+        // Suite.SansFonts is newer than the shell: without it the menu keeps Facet's own faces.
+        private static string[][] Fonts() { try { return SuiteFonts(); } catch { return null; } }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static string[][] SuiteFonts() => Suite.SansFonts();
+
+        private sealed class Adapter : SuiteAdapter
+        {
+            private static Settings S => MainClass.Settings;
+
+            // Made once for the process: Host.Named keeps the first host of a name.
+            private static readonly Facet.Host _host = Facet.Host.Create("Topaz", o =>
+            {
+                o.Log = m => TopazLog.Log("[menu] " + m);
+                // The uGUI help popups break their lines by hand; this menu wraps them.
+                o.Translate = s => Loc.T(s).Replace('\n', ' ');
+                o.Language = () => Loc.Current == SystemLanguage.Korean ? "ko" : "en";
+                o.Read = k => Window.Read != null ? Window.Read("topaz." + k) : null;
+                o.Write = (k, v) => { if (Window.Write != null) Window.Write("topaz." + k, v); };
+                o.SansFonts = Fonts();
+                o.LabelIds = true;
+            });
+
+            private List<SuiteCategory> _categories;
+
+            public override Facet.Host Host => _host;
+            public override string WindowId => "topaz.menu";
+            public override string Title => "Topaz";
+            public override string HomePage => "overlay.stats";
+            public override float Scale => Mathf.Clamp(S.UiScale, 0.5f, 2f);
+            public override bool BlockInput => S.BlockInputsWhileMenuOpen;
+            public override bool KeepEscape => TopazKv.Game.KeyCaptureService.Active;
+            public override Facet.Bind<bool> Master => Facet.Bind.To(() => S.ModEnabled, MainClass.SetMasterEnabled);
+            public override string MasterLabel => "Mod enabled";
+            public override string HotkeyText => "Alt+T";
+            public override bool CanEditLayout => true;
+            public override void OpenLayoutEditor() => LocationEditor.Open();
+            public override bool LayoutEditorShowing => GameUiEditor.IsActive;
+
+            public override IList<SuiteCategory> Categories() => _categories ?? (_categories = new List<SuiteCategory>
+            {
+                Cat("overlay", "Overlay", 0, Icons.Overlay, "overlay.stats", "Stats", "overlay.timing", "Timing",
+                    "overlay.level", "Level Info", "overlay.display", "Display", "overlay.positions", "Positions"),
+                Cat("keyviewer", "Key Viewer", 0, Icons.Keys, "keyviewer", "Key Viewer"),
+                Cat("input", "Input", 0, Icons.Input, "input", "Input"),
+                Cat("gameui", "Game UI", 0, Icons.Game, "gameui.hide", "Hide UI", "gameui.layout", "Layout"),
+                Cat("appearance", "Appearance", 1, Icons.Look, "appearance", "Appearance"),
+                Cat("misc", "Misc", 1, Icons.Misc, "misc.tweaks", "Tweaks", "misc.misc", "Misc"),
+                Cat("settings", "Settings", 2, Icons.Cog, "settings", "Settings"),
+            });
+
+            private static SuiteCategory Cat(string key, string label, int group, Texture2D icon, params string[] pages)
+            {
+                var list = new List<SuitePage>();
+                for (int i = 0; i < pages.Length; i += 2) list.Add(new SuitePage { Key = pages[i], Label = pages[i + 1] });
+                return new SuiteCategory
+                {
+                    Key = key, Label = label, Group = group, Tabs = list.Count > 1, Pages = () => list,
+                    Icon = Background.FromTexture2D(icon),
+                };
+            }
+
+            public override void BuildPage(VisualElement panel, SuitePage page) => Pages.Build(panel, page.Key);
+
+            public override IList<SuiteHubButton> HubButtons() => new[]
+            {
+                new SuiteHubButton { Id = "edit-layout", Label = "Edit positions on screen",
+                                     Click = LocationEditor.Open, Showing = () => GameUiEditor.IsActive },
+                new SuiteHubButton { Id = "classic", Label = "Classic menu",
+                                     Click = UICore.Open, Showing = () => UICore.IsOpen },
+            };
+        }
+    }
+}

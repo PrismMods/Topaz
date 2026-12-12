@@ -100,7 +100,7 @@ namespace Topaz.UI
 
     internal static class UICore
     {
-        private const string ToggleHint = "Ctrl + T";
+        private const string ToggleHint = "Alt + T";
         private static readonly Vector2 ReferenceResolution = new Vector2(1920, 1080);
 
         private static GameObject _canvasGo;
@@ -579,14 +579,18 @@ namespace Topaz.UI
             // Alt+T, with the Prism chords (Alt+P settings, Alt+D debug). Through PrismBridge's
             // MacKeys wrappers: Unity drops letters while Option is held on macOS.
             bool alt = PrismBridge.KeyHeld(KeyCode.LeftAlt) || PrismBridge.KeyHeld(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
-            if (PrismBridge.KeyDown(KeyCode.T) && alt) Toggle();
+            if (PrismBridge.KeyDown(KeyCode.T) && alt) { if (_isOpen) Close(); else PrismBridge.ToggleMenu(); }
         }
 
         public static void Toggle() { if (_isOpen) Close(); else Open(); }
 
+        /// The new menu changed a setting: this panel reads them once, when it is built.
+        internal static bool Stale;
+
         public static void Open()
         {
             if (_isOpen) return;
+            if (Stale) { Stale = false; MainClass.RebuildPanel(); }
             _isOpen = true;
             // Always re-center on open. Dimensions are restored from settings on Build /
             // re-applied via ApplyScale; only position resets to (0,0).

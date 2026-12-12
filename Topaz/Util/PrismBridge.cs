@@ -196,6 +196,7 @@ namespace Topaz
             AltDiag(alt);
             TickCapture();
             TickStore();
+            if (_menuUp) MenuDoor(TickMenuImpl);
             // The wheel has to be polled: this game's input module does not forward it to UI
             // Toolkit panels, so a log would otherwise be unscrollable.
             PrismLib.UI.Toolkit.Ui.TickWheel(Input.mousePosition, Input.mouseScrollDelta.y);
@@ -233,7 +234,6 @@ namespace Topaz
             // Alt+P: every Prism mod's settings, drawn from the schema they describe.
             if (alt && pDown) ToggleSettings();
             if (_settings != null) _settings.Tick();
-            if (_menu != null) _menu.Tick();
             // A capture in progress owns the keyboard: do not also open a window with it.
             if (_capture != null) return;
             if (alt && dDown) ToggleDebug();
@@ -383,28 +383,48 @@ namespace Topaz
             catch (Exception e) { TopazLog.Log("[prism] window store unwritable: " + e.Message); }
         }
 
-        /* Topaz's OWN menu, separate from the Prism settings window above. Alt+P is the
-           library's; this is the mod's, and it is what Alt+T will open once every page has moved
-           across. Its own panel instance, so the two do not fight over one window. */
-        private static SettingsPanel _menu;
+        /* Topaz's OWN menu (UI/Menu), separate from the Prism settings window: Alt+T opens its hub.
+           The suite shell is newer than some PrismLib.UI copies another mod may have loaded first,
+           so it is reached through NoInlining doors only; when one fails, Alt+T opens the uGUI
+           panel from then on. */
+        private static bool _menuGone, _menuUp;
 
-        internal static void ToggleMenu()
+        internal static void ToggleMenu() { if (!MenuDoor(ToggleHub)) UI.UICore.Toggle(); }
+        internal static void OpenMenu() { if (!MenuDoor(OpenMenuImpl)) UI.UICore.Open(); }
+        internal static bool MenuUsable => !_menuGone;
+        internal static void RelabelMenu() { if (_menuUp) MenuDoor(RelabelMenuImpl); }
+
+        private static bool MenuDoor(Action door)
         {
-            try
+            if (_menuGone) return false;
+            try { door(); return true; }
+            catch (Exception e)
             {
-                if (_menu == null)
-                {
-                    WireWindowStore();
-                    UI.Theme.PushTokens();
-                    PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
-                    if (Available && !UiOnFacet()) try { UseSharedScorer(); } catch { }
-                    _menu = Wearing(() => new SettingsPanel("Topaz", () => UI.Prism.PrismMenu.Build()));
-                    _menu.SetFooter("Ctrl + T to open or close", _version);
-                }
-                _menu.Toggle();
+                _menuGone = true;
+                TopazLog.Log("[prism] new menu unavailable, using the classic panel: " + e);
+                return false;
             }
-            catch (Exception e) { TopazLog.Log("[prism] Topaz menu FAILED: " + e); }
         }
+
+        private static void ReadyMenu()
+        {
+            if (_menuUp) return;
+            WireWindowStore();
+            UI.Theme.PushTokens();
+            PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
+            _menuUp = true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ToggleHub() { ReadyMenu(); UI.Menu.TopazMenu.ToggleHub(); }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void OpenMenuImpl() { ReadyMenu(); UI.Menu.TopazMenu.Open(); }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void RelabelMenuImpl() => UI.Menu.TopazMenu.Relabel();
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void TickMenuImpl() => UI.Menu.TopazMenu.Tick();
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void DisposeMenuImpl() => UI.Menu.TopazMenu.Dispose();
 
         internal static void ToggleSettings()
         {
@@ -693,7 +713,7 @@ namespace Topaz
         {
             if (_debug != null) { _debug.Dispose(); _debug = null; }
             if (_settings != null) { _settings.Dispose(); _settings = null; }
-            if (_menu != null) { _menu.Dispose(); _menu = null; }
+            if (_menuUp) { MenuDoor(DisposeMenuImpl); _menuUp = false; }
             if (!Available) return;
             Available = false;
             ReleasePrism();

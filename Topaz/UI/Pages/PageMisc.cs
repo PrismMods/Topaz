@@ -25,8 +25,8 @@ namespace Topaz.UI.Pages
             // The log lives in the shared Prism window now (Alt+D), alongside every
             // other mod's. Opens the owner's window when another Prism mod holds it.
             UIBuilder.Button(content, "View log", PrismBridge.ToggleDebug);
-            // The rebuilt menu, while it and this panel coexist.
-            UIBuilder.Button(content, "New menu (preview)", PrismBridge.ToggleMenu);
+            if (PrismBridge.MenuUsable)
+                UIBuilder.Button(content, "Open the new menu", () => { UICore.Close(); PrismBridge.OpenMenu(); });
             BuildUpdates(stack, content, s, notify);
 
             UIBuilder.Spacer(content);
@@ -172,7 +172,7 @@ namespace Topaz.UI.Pages
         /* Already localized on return: the version tags interpolated in here mean the finished
            sentence can never be a table key, so each translatable piece is looked up on its own
            and the tag is appended around it. */
-        private static string StatusLine()
+        internal static string StatusLine()
         {
             if (!UpdateChecker.Ready) return Loc.T("Update checks are not running");
             switch (UpdateChecker.Status)
@@ -192,7 +192,7 @@ namespace Topaz.UI.Pages
 
         // Null when there is nothing to install, so the poller can hide the button. The tag
         // is a placeholder rather than a prefix — Korean puts the version before the verb.
-        private static string ActionLabel()
+        internal static string ActionLabel()
         {
             if (!UpdateChecker.Ready || UpdateChecker.LatestTag == null) return null;
             if (UpdateChecker.Status == UpdateChecker.State.Installing) return null;
