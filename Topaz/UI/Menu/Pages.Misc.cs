@@ -42,7 +42,7 @@ namespace Topaz.UI.Menu
                 foreach (var name in Profiles.BuiltIn.Concat(Profiles.ListSaved()))
                 {
                     string n = name;
-                    var row = C.Item(box, n);
+                    var row = Item(box, n);
                     if (S.ActiveProfile == n) C.MarkActive(row, Loc.T("Active"));
                     Facet.Ui.Btn(row, "Load", () => Profiled(Profiles.Load(n, out string e), e, reload: true));
                     if (!Profiles.IsBuiltIn(n)) C.Hook(Facet.Ui.Btn(row, "Delete", () => Profiled(Profiles.Delete(n, out string e), e)), o => o.Id = "delete-" + n);
@@ -89,7 +89,7 @@ namespace Topaz.UI.Menu
                     bool installed = FontPacks.IsInstalled(k.Id);
                     string note = FontPacks.Errors.TryGetValue(k.Id, out string err) ? Loc.T("Failed: ") + err
                                 : string.IsNullOrEmpty(k.Size) ? k.Note : k.Note + "  ·  " + k.Size;
-                    var row = C.Item(box, k.Name, note);
+                    var row = Item(box, k.Name, note);
                     if (FontPacks.Busy == k.Id) Facet.Ui.Muted(row, "Installing…");
                     else if (FontPacks.Busy != null) { if (installed) Facet.Ui.Muted(row, "Already installed"); }
                     else if (installed) Facet.Ui.Btn(row, "Remove", () => FontPacks.Remove(k.Id, out _));

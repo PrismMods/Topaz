@@ -93,6 +93,15 @@ namespace Topaz.UI.Menu
             return card;
         }
 
+        // A list entry, its name lined up with the text of the rows under it.
+        private static VisualElement Item(VisualElement p, string title, string note = null)
+        {
+            var actions = C.Item(p, title, note);
+            var s = Facet.Theme.For(p).Sizes;
+            actions.parent.style.paddingLeft = s.Line + s.Pad;
+            return actions;
+        }
+
         // Lined up with the text of a card's rows.
         private static void Note(VisualElement p, string text)
         {

@@ -76,7 +76,7 @@ namespace Topaz.UI.Menu
                 foreach (var name in names)
                 {
                     string n = name;
-                    var row = C.Item(box, n);
+                    var row = Item(box, n);
                     Facet.Ui.Btn(row, "To hand", () => DmImport(n, false));
                     Facet.Ui.Btn(row, "To foot", () => DmImport(n, true));
                 }
