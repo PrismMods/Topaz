@@ -424,10 +424,7 @@ namespace Topaz
 
             { "Game default",                       "게임 기본값" },
             { "(none loaded)",                      "(불러온 항목 없음)" },
-            { "✓ Done editing",                     "✓ 편집 완료" },
             { "Visibility lives in Hide UI → ",     "표시 여부는 UI 숨기기에 있습니다 → " },
-            { "Drag to move (Shift: 1 axis)  ·  Ctrl/⌘+Z undo",
-              "드래그로 이동 (Shift: 한 축)  ·  Ctrl/⌘+Z 실행 취소" },
             { "Drag to move (Shift: 1 axis)  ·  Grips / scroll to scale  ·  Knob to rotate (Shift: 15°)  ·  Right-click reset  ·  Ctrl/⌘+Z undo",
               "드래그로 이동 (Shift: 1축)  ·  그립/스크롤로 크기  ·  손잡이로 회전 (Shift: 15°)  ·  우클릭 초기화  ·  Ctrl/⌘+Z 실행 취소" },
             { "Style 1: white fill along the top edge; flashes the Progress perfect color at 100%.",
@@ -590,6 +587,17 @@ namespace Topaz
             { "OK",
               "확인" },
             { "Edit Positions",                        "위치 편집" },
+            { "Done",                                  "완료" },
+            { "Off",                                   "꺼짐" },
+            { "Reset",                                 "초기화" },
+            { "Horizontal",                            "가로" },
+            { "Vertical",                              "세로" },
+            { "Left Panel",                            "왼쪽 패널" },
+            { "Right Panel",                           "오른쪽 패널" },
+            { "Combo",                                 "콤보" },
+            { "Combo Label",                           "콤보 라벨" },
+            { "Key Viewer (Hand)",                     "키 뷰어 (손)" },
+            { "Key Viewer (Foot)",                     "키 뷰어 (발)" },
         };
     }
 }

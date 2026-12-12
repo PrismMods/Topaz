@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +22,7 @@ namespace Topaz.UI
         /* Two modes over the same editor. HUD mode edits everything the game shows during
            play; results mode edits only what appears once a level is cleared, plus Topaz's
            timing graph. GameUiLayout.ResultsKeys decides which side a target falls on. */
-        /* One on-screen editor over three layers, switched live from the pill at the top.
+        /* One on-screen editor over three layers, switched live from EditorPanel.
            Merged from what used to be two editors and three modes: they were the same shell
            (full-screen canvas, dim, LocHandles, Done, undo) differing only in which targets
            they built, and having to close one to open another made cross-layer alignment
@@ -38,6 +37,8 @@ namespace Topaz.UI
         private static Layer _layer;
 
         internal static Layer CurrentLayer => _layer;
+        // The open layer's, in the order they were made.
+        internal static readonly List<LocHandle> Handles = new List<LocHandle>();
         // The overlay layer's combo-label target converts a screen delta into canvas units.
         internal static float EditorCanvasScale => _canvas != null ? _canvas.scaleFactor : 1f;
         public static bool IsResults => IsActive && _layer == Layer.Results;
@@ -73,7 +74,7 @@ namespace Topaz.UI
             UnityEngine.Object.DontDestroyOnLoad(_canvasGo);
             _canvas = _canvasGo.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 31000; // above game, below the settings panel (32000)
+            _canvas.sortingOrder = 29500; // above the game, below every Prism window (Facet's start at 30000)
             var scaler = _canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -91,11 +92,8 @@ namespace Topaz.UI
             dimImg.raycastTarget = false;
 
             BuildLayer();
-            MakeLayerPicker();
-            MakeDoneButton();
             _canvasGo.AddComponent<HandleSorter>();
-            EditorUndo.Reset();
-            _canvasGo.AddComponent<UndoPoller>();
+            EditorPanel.Open();
         }
 
         // Keeps smaller handles grabbable above larger ones (congrats/results boxes blanket
@@ -123,7 +121,7 @@ namespace Topaz.UI
                 for (int i = 0; i < _handles.Count && inOrder; i++)
                     inOrder = _handles[i].transform.GetSiblingIndex() == firstIdx + i;
                 if (inOrder) return;
-                // Handles occupy a contiguous block (Dim before, Done/hint after).
+                // Handles occupy a contiguous block, after Dim.
                 // Assigning ascending indices in the desired order settles correctly.
                 for (int i = 0; i < _handles.Count; i++)
                     _handles[i].transform.SetSiblingIndex(firstIdx + i);
@@ -137,8 +135,7 @@ namespace Topaz.UI
         }
 
         /* Rebuild the handles for the current layer. Handles are plain canvas children, so
-           clearing means destroying the ones that carry a LocHandle — the dim, pill, Done and
-           hint stay put. */
+           clearing means destroying the ones that carry a LocHandle — the dim stays put. */
         private static void BuildLayer()
         {
             var overlay = Overlay.Instance;
@@ -171,11 +168,12 @@ namespace Topaz.UI
             }
         }
 
-        private static void SwitchLayer(Layer layer)
+        internal static void SwitchLayer(Layer layer)
         {
             if (!IsActive || _layer == layer) return;
             _layer = layer;
 
+            Handles.Clear();
             RestoreShown();   // un-force the previous layer's elements before showing the next
             for (int i = _canvasGo.transform.childCount - 1; i >= 0; i--)
             {
@@ -188,13 +186,14 @@ namespace Topaz.UI
             }
 
             BuildLayer();
-            RefreshLayerPicker();
-            EditorUndo.Reset();   // undo history belongs to the layer it was recorded in
+            EditorPanel.Rebuild();
         }
 
-        public static void Close()
+        // Apart, so that closing nothing never loads Facet.
+        public static void Close() { if (IsActive) CloseNow(); }
+
+        private static void CloseNow()
         {
-            if (!IsActive) return;
             RestoreShown();
             if (Overlay.Instance != null) Overlay.Instance.EditMode = false;
             if (Overlay.Instance != null)
@@ -207,6 +206,9 @@ namespace Topaz.UI
             UnityEngine.Object.Destroy(_canvasGo);
             _canvasGo = null;
             _canvas = null;
+            Handles.Clear();
+            LocHandle.Selected = LocHandle.Hovered = null;
+            EditorPanel.Close();
             UICore.OnSettingsChanged?.Invoke();
         }
 
@@ -585,112 +587,20 @@ namespace Topaz.UI
         {
             var go = UIBuilder.Rect("Handle_" + label, _canvasGo.transform);
             var bg = go.AddComponent<RoundedRectGraphic>();
-            bg.Radius = 4f;
+            bg.Radius = 2f;
             bg.AAFringe = 0.5f;
-            bg.BorderWidth = 1.5f;
-            bg.BorderColor = Theme.Accent;
-            bg.color = new Color(Theme.Accent.r, Theme.Accent.g, Theme.Accent.b, 0.12f);
             bg.raycastTarget = true;
-
-            var lbl = UIBuilder.Label(go.transform, label.ToUpperInvariant(),
-                (int)UIBuilder.SmallCapsFontSize, TextAnchor.MiddleCenter, Theme.Text);
-            lbl.fontStyle = FontStyles.Bold;
 
             var cg = go.AddComponent<CanvasGroup>();
 
             var h = go.AddComponent<LocHandle>();
+            h.Label = label;
+            h.Outline = bg;
             h.GetTarget = get;
             h.EditorCanvas = _canvas;
             h.Group = cg;
+            Handles.Add(h);
             return h;
-        }
-
-        private static readonly (Layer L, string Label)[] LayerTabs =
-        {
-            (Layer.GameUi,  "Game UI"),
-            (Layer.Overlay, "Overlay"),
-            (Layer.Results, "Results"),
-        };
-
-        private static readonly List<(Layer L, RoundedRectGraphic Bg, TMP_Text Label)> _layerTabs =
-            new List<(Layer, RoundedRectGraphic, TMP_Text)>();
-
-        // Segmented pill under the Done button — three layers read better side by side than
-        // in a dropdown, and switching is one click instead of two.
-        private static void MakeLayerPicker()
-        {
-            _layerTabs.Clear();
-            const float w = 130f, h = 28f;
-            float total = w * LayerTabs.Length;
-
-            for (int i = 0; i < LayerTabs.Length; i++)
-            {
-                var tab = LayerTabs[i];
-                var go = UIBuilder.Rect("Layer_" + tab.L, _canvasGo.transform);
-                var rect = (RectTransform)go.transform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-                rect.pivot = new Vector2(0.5f, 1f);
-                rect.anchoredPosition = new Vector2(-total / 2f + w * (i + 0.5f), -78f);
-                rect.sizeDelta = new Vector2(w - 4f, h);
-
-                var bg = go.AddComponent<RoundedRectGraphic>();
-                bg.Radius = 14f;
-                bg.AAFringe = 0.5f;
-                bg.BorderWidth = 1.25f;
-                bg.raycastTarget = true;
-
-                var lbl = UIBuilder.Label(go.transform, Loc.T(tab.Label),
-                    (int)UIBuilder.LabelFontSize - 1, TextAnchor.MiddleCenter, Theme.Text);
-                var target = tab.L;
-                ClickHandler.Attach(go, () => SwitchLayer(target));
-                _layerTabs.Add((tab.L, bg, lbl));
-            }
-            RefreshLayerPicker();
-        }
-
-        private static void RefreshLayerPicker()
-        {
-            foreach (var (l, bg, lbl) in _layerTabs)
-            {
-                bool on = l == _layer;
-                if (bg != null)
-                {
-                    bg.color = on ? Theme.Accent : new Color(1f, 1f, 1f, 0.06f);
-                    bg.BorderColor = on ? Theme.Accent : new Color(1f, 1f, 1f, 0.18f);
-                }
-                if (lbl != null) lbl.color = on ? Color.black : Theme.TextMuted;
-            }
-        }
-
-        private static void MakeDoneButton()
-        {
-            var btn = UIBuilder.Rect("Done", _canvasGo.transform);
-            var rect = (RectTransform)btn.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -16f);
-            rect.sizeDelta = new Vector2(190f, 34f);
-
-            var bg = btn.AddComponent<RoundedRectGraphic>();
-            bg.Radius = 17f;
-            bg.AAFringe = 0.5f;
-            bg.color = Theme.Accent;
-            bg.raycastTarget = true;
-
-            var lbl = UIBuilder.Label(btn.transform, Loc.T("✓ Done editing"), (int)UIBuilder.LabelFontSize,
-                TextAnchor.MiddleCenter, Color.black);
-            lbl.fontStyle = FontStyles.Bold;
-
-            ClickHandler.Attach(btn, Close);
-
-            var hint = UIBuilder.Label(_canvasGo.transform,
-                Loc.T("Drag to move (Shift: 1 axis)  ·  Grips / scroll to scale  ·  Knob to rotate (Shift: 15°)  ·  Right-click reset  ·  Ctrl/⌘+Z undo"),
-                (int)UIBuilder.SmallCapsFontSize, TextAnchor.MiddleCenter, Theme.TextMuted);
-            var hintRect = hint.rectTransform;
-            hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 1f);
-            hintRect.pivot = new Vector2(0.5f, 1f);
-            hintRect.anchoredPosition = new Vector2(0f, -112f);
-            hintRect.sizeDelta = new Vector2(520f, 20f);
         }
     }
 }

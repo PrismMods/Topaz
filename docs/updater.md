@@ -23,5 +23,5 @@ Transport order: curl subprocess (macOS / Win10+ / Linux) → .NET `WebClient` f
 
 ### Popup canvases: sortingOrder is signed 16-bit
 
-`Canvas.sortingOrder` wraps beyond 32767 (35000 became −30536 and rendered _under_ the settings panel). Layering: LocationEditor 31000 < settings panel 32000 < LogViewer 32500 < UpdatePopup 32600 < DuplicateInstallPopup 32601. Never exceed 32767.
+`Canvas.sortingOrder` wraps beyond 32767 (35000 became −30536 and rendered _under_ the settings panel). Layering: the position editor 29500 < settings panel 32000 < LogViewer 32500 < UpdatePopup 32600 < DuplicateInstallPopup 32601. Never exceed 32767.
 

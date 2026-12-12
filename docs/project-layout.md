@@ -33,8 +33,9 @@ Topaz/
 │   ├── UICore.cs             Settings, fonts, accent and apply path shared by the menu and the editors; the Alt+T hotkey
 │   ├── Theme.cs              Color palette, accent and font of the uGUI pieces, pushed into PrismLib's tokens
 │   ├── UIBuilder.cs          The uGUI pieces the popups and editors are built from (+ UIBuilder.Handlers.cs: hover, click)
-│   ├── LocationEditor.cs     Drag-to-position edit mode (own SSO canvas, LocHandle per movable element, axis snapping)
-│   ├── GameUiEditor.cs       Same edit mode for the GAME's HUD elements (drag/scroll/right-click-reset, dimmed handles for inactive elements)
+│   ├── LocationEditor.cs     The position editor's overlay targets, and LocHandle (drag, scale, rotate, snapping) with its undo
+│   ├── GameUiEditor.cs       The on-screen position editor: its layers, and the game HUD's handles
+│   ├── EditorPanel.cs        The editor's Facet card: element list, typed place/size/rotation, reset, undo, done
 │   ├── UpdatePopup.cs        "Update available" popup, a plain notice, DuplicateInstallPopup (Mods/ vs UMMMods/ resolution)
 │   └── Pages/                KeyTokens (key names), PageMisc (the update status texts)
 └── Util/

@@ -11,7 +11,7 @@ replaced was removed in December 2026.
 - `UI/UICore.cs`: what the menu and the on-screen editors share: the settings, the loaded fonts, the accent, how a change
   is applied, and the hotkey.
 - `UI/UIBuilder.cs`, `UIBuilder.Handlers.cs`, `Theme.cs`: the uGUI pieces left for the update popups and the on-screen
-  editors (`LocationEditor`, `GameUiEditor`).
+  editor's handles (`LocationEditor`, `GameUiEditor`). `EditorPanel` is that editor's Facet card.
 
 ## Rules
 

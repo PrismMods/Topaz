@@ -36,6 +36,9 @@ namespace Topaz.UI
                 h.DragBy = t.DragBy;
                 h.CaptureUndo = t.CaptureUndo;
                 h.LockX = t.LockX;
+                h.ResetTarget = t.Reset;
+                // Their own rects are anchors, not sizes; the key viewer's is its keys', and falling rain would stretch it.
+                h.TightBounds = !t.Name.StartsWith("Key Viewer");
             }
         }
 
@@ -49,6 +52,7 @@ namespace Topaz.UI
             public Action BeginDrag;        // capture the start value
             public Action<Vector2> DragBy;  // apply a screen-pixel delta from drag start
             public Func<Action> CaptureUndo; // snapshot for undo, returns a restore closure
+            public Action Reset;            // back to where a fresh install has it
         }
 
         private static void SetRectAnchor(RectTransform rt, Vector2 a)
@@ -60,7 +64,7 @@ namespace Topaz.UI
         // Standard target: position is a normalized screen anchor stored in Settings.
         private static Target AnchorTarget(
             string name, Func<RectTransform> get,
-            Func<Vector2> getAnchor, Action<Vector2> setAnchor)
+            Func<Vector2> getAnchor, Action<Vector2> setAnchor, Vector2 home)
         {
             Vector2 start = Vector2.zero;
             return new Target
@@ -76,26 +80,33 @@ namespace Topaz.UI
                     setAnchor(a);
                 },
                 CaptureUndo = () => { var saved = getAnchor(); return () => setAnchor(saved); },
+                Reset = () => setAnchor(home),
             };
         }
 
         private static List<Target> MakeTargets(Settings s)
         {
             float comboLabelStart = 0f;
+            void SetComboLabel(float y)
+            {
+                s.ComboLabelY = y;
+                var wrap = Overlay.Instance?.ComboLabelRect;
+                if (wrap != null) wrap.anchoredPosition = new Vector2(0f, y * Mathf.Max(0.01f, s.ComboDisplaySize));
+            }
             var list = new List<Target>
             {
                 AnchorTarget("Left Panel",
                     () => Overlay.Instance?.LeftPanelRect,
                     () => new Vector2(s.StatusLeftX, s.StatusLeftY),
-                    v => { s.StatusLeftX = v.x; s.StatusLeftY = v.y; SetRectAnchor(Overlay.Instance?.LeftPanelRect, v); }),
+                    v => { s.StatusLeftX = v.x; s.StatusLeftY = v.y; SetRectAnchor(Overlay.Instance?.LeftPanelRect, v); }, new Vector2(0.005f, 0.99f)),
                 AnchorTarget("Right Panel",
                     () => Overlay.Instance?.RightPanelRect,
                     () => new Vector2(s.StatusRightX, s.StatusRightY),
-                    v => { s.StatusRightX = v.x; s.StatusRightY = v.y; SetRectAnchor(Overlay.Instance?.RightPanelRect, v); }),
+                    v => { s.StatusRightX = v.x; s.StatusRightY = v.y; SetRectAnchor(Overlay.Instance?.RightPanelRect, v); }, new Vector2(0.995f, 0.99f)),
                 AnchorTarget("Combo",
                     () => Overlay.Instance?.ComboRect,
                     () => new Vector2(s.ComboDisplayX, s.ComboDisplayAnchorY),
-                    v => { s.ComboDisplayX = v.x; s.ComboDisplayAnchorY = v.y; SetRectAnchor(Overlay.Instance?.ComboRect, v); }),
+                    v => { s.ComboDisplayX = v.x; s.ComboDisplayAnchorY = v.y; SetRectAnchor(Overlay.Instance?.ComboRect, v); }, new Vector2(0.5f, 0.85f)),
 
                 // Combo label floats above the count via ComboLabelY (a px offset scaled by
                 // ComboDisplaySize), not an anchor — drag maps to that offset, X locked.
@@ -109,56 +120,52 @@ namespace Topaz.UI
                     {
                         float scale = Mathf.Max(0.01f, s.ComboDisplaySize);
                         float canvasDeltaY = d.y / GameUiEditor.EditorCanvasScale;
-                        s.ComboLabelY = Mathf.Clamp(comboLabelStart + canvasDeltaY / scale, -100f, 200f);
-                        var wrap = Overlay.Instance?.ComboLabelRect;
-                        if (wrap != null) wrap.anchoredPosition = new Vector2(0f, s.ComboLabelY * scale);
+                        SetComboLabel(Mathf.Clamp(comboLabelStart + canvasDeltaY / scale, -100f, 200f));
                     },
-                    CaptureUndo = () =>
-                    {
-                        float saved = s.ComboLabelY;
-                        return () =>
-                        {
-                            s.ComboLabelY = saved;
-                            float scale = Mathf.Max(0.01f, s.ComboDisplaySize);
-                            var wrap = Overlay.Instance?.ComboLabelRect;
-                            if (wrap != null) wrap.anchoredPosition = new Vector2(0f, s.ComboLabelY * scale);
-                        };
-                    },
+                    CaptureUndo = () => { float saved = s.ComboLabelY; return () => SetComboLabel(saved); },
+                    Reset = () => SetComboLabel(75f),
                 },
 
                 AnchorTarget("Judgements",
                     () => Overlay.Instance?.JudgementsRect,
                     () => new Vector2(s.JudgementsX, s.JudgementsAnchorY),
-                    v => { s.JudgementsX = v.x; s.JudgementsAnchorY = v.y; SetRectAnchor(Overlay.Instance?.JudgementsRect, v); }),
+                    v => { s.JudgementsX = v.x; s.JudgementsAnchorY = v.y; SetRectAnchor(Overlay.Instance?.JudgementsRect, v); }, new Vector2(0.5f, 0f)),
                 AnchorTarget("Timing Scale",
                     () => Overlay.Instance?.TimingScaleRect,
                     () => new Vector2(s.TimingScaleX, s.TimingScaleAnchorY),
-                    v => { s.TimingScaleX = v.x; s.TimingScaleAnchorY = v.y; SetRectAnchor(Overlay.Instance?.TimingScaleRect, v); }),
+                    v => { s.TimingScaleX = v.x; s.TimingScaleAnchorY = v.y; SetRectAnchor(Overlay.Instance?.TimingScaleRect, v); }, new Vector2(0.5f, 0.12f)),
                 AnchorTarget("Attempts",
                     () => Overlay.Instance?.AttemptsRect,
                     () => new Vector2(s.AttemptsX, s.AttemptsY),
-                    v => { s.AttemptsX = v.x; s.AttemptsY = v.y; SetRectAnchor(Overlay.Instance?.AttemptsRect, v); }),
+                    v => { s.AttemptsX = v.x; s.AttemptsY = v.y; SetRectAnchor(Overlay.Instance?.AttemptsRect, v); }, new Vector2(0.77f, 0.05f)),
                 AnchorTarget("Key Viewer (Hand)",
                     () => KeyViewer.Instance?.HandPanel,
                     () => s.Hand != null ? new Vector2(s.Hand.X, s.Hand.Y) : Vector2.zero,
-                    v => { if (s.Hand == null) return; s.Hand.X = v.x; s.Hand.Y = v.y; SetRectAnchor(KeyViewer.Instance?.HandPanel, v); }),
+                    v => { if (s.Hand == null) return; s.Hand.X = v.x; s.Hand.Y = v.y; SetRectAnchor(KeyViewer.Instance?.HandPanel, v); }, new Vector2(0.01f, 0.01f)),
                 AnchorTarget("Key Viewer (Foot)",
                     () => KeyViewer.Instance?.FootPanel,
                     () => s.Foot != null ? new Vector2(s.Foot.X, s.Foot.Y) : Vector2.zero,
-                    v => { if (s.Foot == null) return; s.Foot.X = v.x; s.Foot.Y = v.y; SetRectAnchor(KeyViewer.Instance?.FootPanel, v); }),
+                    v => { if (s.Foot == null) return; s.Foot.X = v.x; s.Foot.Y = v.y; SetRectAnchor(KeyViewer.Instance?.FootPanel, v); }, new Vector2(0.01f, 0.01f)),
             };
             return list;
         }
 
     }
 
-    // One draggable handle. Tracks its target's screen rect each frame (expanded to a
-    // grabbable minimum), hides while the target is hidden/empty, and converts drags into
+    // One draggable handle: a thin outline, its name in a tag outside it while hovered or
+    // selected, and grips while selected. Tracks its target's screen rect each frame (expanded
+    // to a grabbable minimum), hides while the target is hidden/empty, and converts drags into
     // normalized-anchor writes with edge/center snapping. Optional extras (GameUiEditor):
     // corner-grip / scroll-wheel scaling, right-click reset, dimmed inactive-target handles.
     internal class LocHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
-        IScrollHandler, IPointerClickHandler
+        IScrollHandler, IPointerClickHandler, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
     {
+        // Shared with EditorPanel's list: the element its fields edit, and the one under the pointer in either.
+        internal static LocHandle Selected, Hovered;
+
+        public string Label;             // an English key
+        public bool Shown { get; private set; }   // false while its element is hidden or empty
+        public RoundedRectGraphic Outline;
         public Func<RectTransform> GetTarget;
         public Action BeginDragCapture;
         public Action<Vector2> DragBy;   // screen-pixel delta from drag start
@@ -178,12 +185,13 @@ namespace Topaz.UI
         private bool _dragging;
         private Vector2 _screenStart;
         private readonly Vector3[] _corners = new Vector3[4];
-        private readonly Vector3[] _cornersStart = new Vector3[4];
+        private Vector2 _min, _max, _minStart, _maxStart;   // the element's box in screen pixels, now and where a drag began
 
         private const float SnapPx = 14f;       // canvas units; scaled to screen px below
         private const float MarginFrac = 0.01f; // inset snap line per axis, matches default 0.01 anchors
         private const float MinW = 56f;      // grabbable minimum, canvas units
         private const float MinH = 30f;
+        private const float Room = 6f;       // between the content and its outline
 
         private void Awake()
         {
@@ -196,7 +204,7 @@ namespace Topaz.UI
         {
             var target = GetTarget?.Invoke();
             bool active = target != null && target.gameObject.activeInHierarchy;
-            bool show = target != null && (active ? HasContent(target) : ShowInactive);
+            bool show = Shown = target != null && (active ? HasContent(target) : ShowInactive);
             // Visibility via CanvasGroup, not SetActive — a disabled GameObject would stop
             // receiving LateUpdate and never come back.
             Group.alpha = show ? (active ? 1f : 0.45f) : 0f;
@@ -209,15 +217,79 @@ namespace Topaz.UI
             if (!(TightBounds && active && TryTightCorners(target)))
                 target.GetWorldCorners(_corners);
             float sf = EditorCanvas.scaleFactor;
-            Vector2 min = _corners[0] / sf;
-            Vector2 max = _corners[2] / sf;
+            // All four: a turned element's first and third corner no longer span it.
+            _min = Vector2.Min(Vector2.Min(_corners[0], _corners[1]), Vector2.Min(_corners[2], _corners[3]));
+            _max = Vector2.Max(Vector2.Max(_corners[0], _corners[1]), Vector2.Max(_corners[2], _corners[3]));
+            Vector2 room = new Vector2(Room, Room), min = _min / sf - room, max = _max / sf + room;
             Vector2 size = max - min;
             if (size.x < MinW) { float d = (MinW - size.x) * 0.5f; min.x -= d; size.x = MinW; }
             if (size.y < MinH) { float d = (MinH - size.y) * 0.5f; min.y -= d; size.y = MinH; }
             _rt.anchoredPosition = min;
             _rt.sizeDelta = size;
 
-            if ((SetScale != null || SetRotation != null) && !_gripsMade) MakeGrips();
+            Dress(min, size);
+        }
+
+        private RectTransform _tag, _knob, _stem;
+        private RoundedRectGraphic _tagBg;
+        private TMPro.TextMeshProUGUI _tagText;
+        private readonly List<GameObject> _grips = new List<GameObject>();
+
+        private static readonly Color RestLine = new Color(1f, 1f, 1f, 0.35f), HoverLine = new Color(1f, 1f, 1f, 0.8f),
+            TagBg = new Color32(0x1C, 0x1C, 0x1C, 0xFF);
+        private const float TagH = 22f, TagGap = 7f, KnobOut = 24f;
+
+        // The look for this frame's state. `min` and `size` are the handle's box in editor-canvas units.
+        private void Dress(Vector2 min, Vector2 size)
+        {
+            bool selected = Selected == this, hovered = Hovered == this || _dragging;
+            Outline.BorderColor = selected ? Theme.Accent : hovered ? HoverLine : RestLine;
+            Outline.BorderWidth = selected ? 2f : 1f;
+            Outline.color = new Color(1f, 1f, 1f, hovered && !selected ? 0.05f : 0f);
+
+            Vector2 screen = ((RectTransform)EditorCanvas.transform).rect.size;
+            bool named = selected || hovered;
+            bool tagAbove = min.y + size.y + TagGap + TagH <= screen.y;
+            if (named && _tag == null) MakeTag();
+            if (_tag != null && _tag.gameObject.activeSelf != named) _tag.gameObject.SetActive(named);
+            if (named)
+            {
+                _tagBg.color = selected ? Theme.Accent : TagBg;
+                _tagBg.BorderWidth = selected ? 0f : 1f;
+                _tagText.color = selected ? Ink(Theme.Accent) : Theme.Text;
+                float w = _tagText.preferredWidth + 16f;
+                _tag.sizeDelta = new Vector2(w, TagH);
+                // Above the box, else under it, else inside its top: never off the screen.
+                float y = tagAbove ? size.y + TagGap : min.y - TagGap - TagH >= 0f ? -TagGap - TagH : size.y - TagGap - TagH;
+                _tag.anchoredPosition = new Vector2(Mathf.Clamp(0f, 4f - min.x, Mathf.Max(4f - min.x, screen.x - 4f - w - min.x)), y);
+            }
+
+            if (selected && !_gripsMade && (SetScale != null || SetRotation != null)) MakeGrips();
+            foreach (var g in _grips) if (g.activeSelf != selected) g.SetActive(selected);
+            if (!selected || _knob == null) return;
+            // Under the box, above it where the screen ends, and past the tag when that is on the same side.
+            bool under = min.y >= KnobOut + 12f;
+            float reach = KnobOut + (under != tagAbove ? TagH + TagGap : 0f), edge = under ? 0f : 1f, way = under ? -1f : 1f;
+            _knob.anchorMin = _knob.anchorMax = _stem.anchorMin = _stem.anchorMax = new Vector2(0.5f, edge);
+            _knob.anchoredPosition = new Vector2(0f, way * reach);
+            _stem.pivot = new Vector2(0.5f, 1f - edge);
+            _stem.sizeDelta = new Vector2(1.5f, reach);
+        }
+
+        // Dark or light text, whichever reads on the accent.
+        private static Color Ink(Color on) => 0.3f * on.r + 0.59f * on.g + 0.11f * on.b > 0.5f ? (Color)TagBg : Color.white;
+
+        private void MakeTag()
+        {
+            var go = UIBuilder.Rect("Tag", transform);
+            _tag = (RectTransform)go.transform;
+            _tag.anchorMin = _tag.anchorMax = _tag.pivot = Vector2.zero;
+            _tagBg = go.AddComponent<RoundedRectGraphic>();
+            _tagBg.Radius = 3f;
+            _tagBg.AAFringe = 0.5f;
+            _tagBg.BorderColor = new Color32(0x50, 0x50, 0x50, 0xFF);
+            _tagBg.raycastTarget = false;
+            _tagText = UIBuilder.Label(go.transform, Loc.T(Label), 13, TextAnchor.MiddleCenter, Theme.Text);
         }
 
         // Handle center in screen pixels (SSO canvas world units are screen px).
@@ -236,64 +308,45 @@ namespace Topaz.UI
         {
             _gripsMade = true;
 
-            /* Rotation grip: a round knob floating above the top edge, the convention every
-               drawing tool uses, so it can never be confused with the square corner scale
-               grips. Only built when the target can actually rotate. */
+            // Round and apart from the box, the convention every drawing tool uses, so it can never be
+            // confused with the square corner scale grips. Dress places it.
             if (SetRotation != null && GetRotation != null)
             {
-                var rgo = new GameObject("RotateGrip", typeof(RectTransform));
-                var rrt = (RectTransform)rgo.transform;
-                rrt.SetParent(transform, false);
-                rrt.anchorMin = rrt.anchorMax = new Vector2(0.5f, 1f);
-                rrt.pivot = new Vector2(0.5f, 0.5f);
-                rrt.anchoredPosition = new Vector2(0f, 22f);
-                rrt.sizeDelta = new Vector2(14f, 14f);
-
-                var rbg = rgo.AddComponent<RoundedRectGraphic>();
-                rbg.Radius = 7f;                       // round, vs the square scale grips
-                rbg.AAFringe = 0.5f;
-                rbg.BorderWidth = 1f;
-                rbg.BorderColor = new Color(0f, 0f, 0f, 0.6f);
-                rbg.color = Theme.Accent;
-                rbg.raycastTarget = true;
-
-                // Stem, so the knob reads as attached to the handle rather than floating.
-                var stem = new GameObject("Stem", typeof(RectTransform));
-                var srt = (RectTransform)stem.transform;
-                srt.SetParent(transform, false);
-                srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 1f);
-                srt.pivot = new Vector2(0.5f, 0f);
-                srt.anchoredPosition = Vector2.zero;
-                srt.sizeDelta = new Vector2(1.5f, 16f);
-                var simg = stem.AddComponent<RoundedRectGraphic>();
-                simg.color = new Color(Theme.Accent.r, Theme.Accent.g, Theme.Accent.b, 0.6f);
-                simg.raycastTarget = false;
-
-                rgo.AddComponent<RotateGrip>().Owner = this;
+                _stem = (RectTransform)Grip("Stem", 0f).transform;
+                var line = _stem.GetComponent<RoundedRectGraphic>();
+                line.BorderWidth = 0f;
+                line.color = Theme.Accent;
+                line.raycastTarget = false;
+                var knob = Grip("RotateGrip", 7f);
+                knob.AddComponent<RotateGrip>().Owner = this;
+                _knob = (RectTransform)knob.transform;
+                _knob.sizeDelta = new Vector2(14f, 14f);
             }
 
             if (SetScale == null) return;
-            var corners = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };
-            foreach (var c in corners)
+            foreach (var c in new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one })
             {
-                var go = new GameObject("Grip", typeof(RectTransform));
+                var go = Grip("Grip", 1f);
                 var rt = (RectTransform)go.transform;
-                rt.SetParent(transform, false);
                 rt.anchorMin = rt.anchorMax = c;
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = Vector2.zero;
-                rt.sizeDelta = new Vector2(12f, 12f);
-
-                var bg = go.AddComponent<RoundedRectGraphic>();
-                bg.Radius = 2f;
-                bg.AAFringe = 0.5f;
-                bg.BorderWidth = 1f;
-                bg.BorderColor = new Color(0f, 0f, 0f, 0.6f);
-                bg.color = Theme.Accent;
-                bg.raycastTarget = true;
-
+                rt.sizeDelta = new Vector2(11f, 11f);
                 go.AddComponent<ScaleGrip>().Owner = this;
             }
+        }
+
+        // White, edged in the accent, and under the tag: the knob's line can pass it.
+        private GameObject Grip(string name, float radius)
+        {
+            var go = UIBuilder.Rect(name, transform);
+            var g = go.AddComponent<RoundedRectGraphic>();
+            g.Radius = radius;
+            g.AAFringe = 0.5f;
+            g.BorderWidth = 2f;
+            g.BorderColor = Theme.Accent;
+            g.color = Color.white;
+            _grips.Add(go);
+            if (_tag != null) _tag.SetAsLastSibling();
+            return go;
         }
 
         // Union of the visible child Graphics' rects, for targets whose own rect has dead
@@ -310,13 +363,12 @@ namespace Topaz.UI
             {
                 if (!g.isActiveAndEnabled || g.color.a < 0.05f) continue;
                 g.rectTransform.GetWorldCorners(_tightTmp);
-                min = Vector2.Min(min, _tightTmp[0]);
-                max = Vector2.Max(max, _tightTmp[2]);
+                foreach (Vector2 c in _tightTmp) { min = Vector2.Min(min, c); max = Vector2.Max(max, c); }
                 any = true;
             }
             if (!any) return false;
-            _corners[0] = min;
-            _corners[2] = max;
+            _corners[0] = _corners[1] = min;
+            _corners[2] = _corners[3] = max;
             return true;
         }
 
@@ -339,7 +391,8 @@ namespace Topaz.UI
             if (target == null || e.button != PointerEventData.InputButton.Left) return;
             _dragging = true;
             _screenStart = e.position;
-            target.GetWorldCorners(_cornersStart);
+            _minStart = _min;
+            _maxStart = _max;
             EditorUndo.Capture(this);
             BeginDragCapture?.Invoke();
         }
@@ -368,10 +421,10 @@ namespace Topaz.UI
             // edge, edge to the 1%-inset margin line (the default anchor positions), or
             // center to the screen center.
             if (!lockX)
-                delta.x += AxisSnap(_cornersStart[0].x + delta.x, _cornersStart[2].x + delta.x,
+                delta.x += AxisSnap(_minStart.x + delta.x, _maxStart.x + delta.x,
                     Screen.width, snap, Screen.width * MarginFrac);
             if (!lockY)
-                delta.y += AxisSnap(_cornersStart[0].y + delta.y, _cornersStart[2].y + delta.y,
+                delta.y += AxisSnap(_minStart.y + delta.y, _maxStart.y + delta.y,
                     Screen.height, snap, Screen.height * MarginFrac);
 
             DragBy?.Invoke(delta);
@@ -418,9 +471,40 @@ namespace Topaz.UI
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (ResetTarget == null || e.button != PointerEventData.InputButton.Right) return;
+            if (e.button == PointerEventData.InputButton.Right) ResetNow();
+        }
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            EditorPanel.Commit();   // a half-typed value belongs to the element it was typed for
+            Selected = this;
+        }
+
+        public void OnPointerEnter(PointerEventData e) => Hovered = this;
+        public void OnPointerExit(PointerEventData e) { if (Hovered == this) Hovered = null; }
+
+        // ── From the panel ─────────────────────────────────────────────────
+
+        /// The element's middle as a percentage of the screen, from its bottom left.
+        internal Vector2 Middle
+        {
+            get { var c = ScreenCenter(); return new Vector2(c.x / Screen.width * 100f, c.y / Screen.height * 100f); }
+        }
+
+        internal void MoveTo(Vector2 middle)
+        {
+            var d = middle - Middle;
+            BeginDragCapture?.Invoke();
+            DragBy?.Invoke(new Vector2(LockX ? 0f : d.x * Screen.width / 100f, d.y * Screen.height / 100f));
+        }
+
+        internal void ResetNow() { if (ResetTarget != null) Edit(ResetTarget); }
+
+        /// One whole change: its own undo step, then the full apply chain.
+        internal void Edit(Action change)
+        {
             EditorUndo.Capture(this);
-            ResetTarget();
+            change();
             UICore.OnSettingsChanged?.Invoke();
         }
     }
@@ -509,42 +593,20 @@ namespace Topaz.UI
         }
     }
 
-    // Per-editor-session undo stack. Each handle gesture (drag/scale/reset) pushes a
-    // restore closure captured just before it mutates settings; Ctrl/Cmd+Z pops one.
+    /* Every handle gesture is one step in the history the menus share, whose Ctrl/Cmd+Z the host polls
+       while the panel is open. Undoing takes the same snapshot of the state it leaves, for the redo. */
     internal static class EditorUndo
     {
-        private static readonly Stack<Action> _stack = new Stack<Action>();
-
-        public static void Reset() => _stack.Clear();
-
         public static void Capture(LocHandle h)
         {
-            var restore = h?.CaptureUndo?.Invoke();
-            if (restore != null) _stack.Push(restore);
-        }
-
-        public static bool Undo()
-        {
-            if (_stack.Count == 0) return false;
-            _stack.Pop().Invoke();
-            UICore.OnSettingsChanged?.Invoke();
-            return true;
-        }
-    }
-
-    // Polls Ctrl/Cmd+Z to undo the last edit. Uses GetKey edge detection because
-    // KeyLimiter blocks Input.GetKeyDown (but not GetKey) while the panel is open.
-    internal class UndoPoller : MonoBehaviour
-    {
-        private bool _zPrev;
-
-        private void Update()
-        {
-            bool z = Input.GetKey(KeyCode.Z);
-            bool mod = Input.GetKey(KeyCode.LeftControl)  || Input.GetKey(KeyCode.RightControl)
-                    || Input.GetKey(KeyCode.LeftCommand)  || Input.GetKey(KeyCode.RightCommand);
-            if (z && !_zPrev && mod) EditorUndo.Undo();
-            _zPrev = z;
+            var capture = h?.CaptureUndo;
+            var before = capture?.Invoke();
+            if (before == null) return;
+            Action after = null;
+            Facet.History.Record(h.Label, null,
+                () => { after = capture(); before(); UICore.OnSettingsChanged?.Invoke(); },
+                () => { after?.Invoke(); UICore.OnSettingsChanged?.Invoke(); },
+                Loc.T);
         }
     }
 }
