@@ -4,7 +4,7 @@
   
   # Topaz
 
-  An overlay / QoL mod for **A Dance of Fire and Ice** (2.9.8+) — the lite version of **Quartz**.
+  An overlay / QoL mod for **A Dance of Fire and Ice** (3.3 and later) — the lite version of **Quartz**.
   
   [![Latest Release](https://img.shields.io/github/v/release/PrismMods/Topaz?include_prereleases&sort=date&label=release&logo=github&style=flat-square)](https://github.com/PrismMods/Topaz/releases/latest)
   [![Downloads](https://img.shields.io/github/downloads/PrismMods/Topaz/total?style=flat-square&logo=github&label=downloads)](https://github.com/PrismMods/Topaz/releases)
@@ -18,6 +18,8 @@
 - Game UI editor: move, scale, hide, or re-weight individual game HUD elements (death %, congrats, countdown, hit error meter, autoplay text, …)
 - Hide-UI toggles: (HUD, hit error meter, autoplay text/icon, no-fail, difficulty selector, judgement texts, song title, alpha/beta build text)
 - Performance optimizations and QoL tools: in-game log viewer and one-click reload
+
+On ADOFAI 2.9.8, use [Topaz 1.3.6](https://github.com/PrismMods/Topaz/releases/tag/v1.3.6): the newer menu needs 3.3 or later.
 
 Tested Environments:
 

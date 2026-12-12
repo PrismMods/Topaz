@@ -4,7 +4,7 @@
   
   # Topaz
  
-  **A Dance of Fire and Ice** (2.9.8+)용 오버레이 / 편의성(QoL) 모드 — **Quartz**의 라이트(lite) 버전입니다.
+  **A Dance of Fire and Ice** (3.3 이상)용 오버레이 / 편의성(QoL) 모드 — **Quartz**의 라이트(lite) 버전입니다.
   
   [![Latest Release](https://img.shields.io/github/v/release/PrismMods/Topaz?include_prereleases&sort=date&label=release&logo=github&style=flat-square)](https://github.com/PrismMods/Topaz/releases/latest)
   [![Downloads](https://img.shields.io/github/downloads/PrismMods/Topaz/total?style=flat-square&logo=github&label=downloads)](https://github.com/PrismMods/Topaz/releases)
@@ -19,9 +19,11 @@
 - UI 숨기기 토글 (HUD, 판정선, 자동 플레이 텍스트/아이콘, 실패 방지 아이콘, 난이도 아이콘, 판정 텍스트, 곡 제목, 알파/베타 빌드 텍스트)
 - 성능 최적화 및 편의 기능: 인게임 로그, 원클릭 강제 새로고침
 
+ADOFAI 2.9.8에서는 [Topaz 1.3.6](https://github.com/PrismMods/Topaz/releases/tag/v1.3.6)을 사용하십시오. 새 메뉴는 3.3 이상에서만 동작합니다.
+
 테스트 환경:
 
-- macOS 26.5, ADOFAI v2.9.8, v3.3.1, v3.4.0
+- macOS 26.5, ADOFAI v3.4.0
 - Arch Linux, 커널 7.0, ADOFAI v3.4.0
 
 ## 설치

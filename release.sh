@@ -26,7 +26,7 @@ if [ "$1" = modlist ]; then
     [[ "$VERSION" != *-* ]] || { echo "v$VERSION is a pre-release and Topaz's listing has only a main branch; nothing was listed." >&2; exit 1; }
     curl -fsLI -o /dev/null "$URL" || { echo "$URL does not download yet: publish the GitHub release first." >&2; exit 1; }
     NOTES=$(gh release view "v$VERSION" -R PrismMods/Topaz --json body -q .body)
-    modlist version create "topaz@$VERSION" --branch main --game-version "2.9.8+" \
+    modlist version create "topaz@$VERSION" --branch main --game-version "3.3.0+" \
         --file "umm=$URL" --changelog-file - <<< "$NOTES"
     exit
 fi
