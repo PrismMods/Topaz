@@ -219,6 +219,18 @@ namespace Topaz.UI.Menu
             Page(p, "Positions", "Drag elements where you want them, on the real screen.");
             var c = Card(p, null);
             Button(c, "Edit positions on screen", TopazMenu.Shell.EditLayout);
+            C.DangerButton(c, "Reset all positions", () =>
+            {
+                S.StatusLeftX = 0.005f; S.StatusLeftY = 0.99f;
+                S.StatusRightX = 0.995f; S.StatusRightY = 0.99f;
+                S.ComboDisplayX = 0.5f; S.ComboDisplayAnchorY = 0.85f; S.ComboDisplayY = 0f;
+                S.JudgementsX = 0.5f; S.JudgementsAnchorY = 0f; S.JudgementsY = 0f;
+                S.TimingScaleX = 0.5f; S.TimingScaleAnchorY = 0.12f; S.TimingScaleY = 0f;
+                S.AttemptsX = 0.77f; S.AttemptsY = 0.05f;
+                if (S.Hand != null) S.Hand.X = S.Hand.Y = 0.01f;
+                if (S.Foot != null) S.Foot.X = S.Foot.Y = 0.01f;
+                Apply();
+            });
         }
     }
 }

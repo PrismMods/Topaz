@@ -9,34 +9,6 @@ namespace Topaz.UI.Menu
 {
     internal static partial class Pages
     {
-        // ── Key Viewer ───────────────────────────────────────────────────
-
-        // Keys, rows and presets are still edited in the uGUI panel: the shared key viewer editor takes their place later.
-        private static void KeyViewerPage(VisualElement p)
-        {
-            Page(p, "Key Viewer", "The keys you press, drawn over the game.", Bind(() => S.ShowKeyViewer, v => S.ShowKeyViewer = v, KvRebuild));
-            KvSide(Card(p, "Hand"), () => S.ShowHandViewer, v => S.ShowHandViewer = v, () => S.KvHandPresets, () => S.KvActiveHand, v => S.KvActiveHand = v);
-            KvSide(Card(p, "Foot"), () => S.ShowFootViewer, v => S.ShowFootViewer = v, () => S.KvFootPresets, () => S.KvActiveFoot, v => S.KvActiveFoot = v);
-
-            var c = Card(p, "Display");
-            Toggle(c, "Hide in level editor", () => S.HideKeyViewerInEditor, v => S.HideKeyViewerInEditor = v);
-            Toggle(c, "Hide in main menu", () => S.HideKeyViewerInMainMenu, v => S.HideKeyViewerInMainMenu = v);
-            Font(c, "Font", () => S.KeyViewerFontName, e => S.KeyViewerFontName = e.Name);
-            Weight(c, "Label weight", () => S.EffectiveKeyViewerFont, () => S.KeyViewerLabelWeight, v => S.KeyViewerLabelWeight = v);
-            Weight(c, "Count weight", () => S.EffectiveKeyViewerFont, () => S.KeyViewerCountWeight, v => S.KeyViewerCountWeight = v);
-
-            Button(Card(p, null), "Edit keys and presets in the classic menu", TopazMenu.OpenClassic);
-        }
-
-        private static void KvRebuild() { Apply(); UICore.OnKeyViewerRebuild?.Invoke(); }
-
-        private static void KvSide(VisualElement c, Func<bool> on, Action<bool> setOn, Func<List<KeyViewerPreset>> presets, Func<int> active, Action<int> setActive)
-        {
-            Toggle(c, "Enabled", on, setOn, then: KvRebuild);
-            C.Live(c, () => string.Join("\n", presets().Select(x => x.Name)), box =>
-                C.Dropdown(box, "Preset", Bind(active, setActive, KvRebuild), o => o.Items = presets().Select(x => x.Name).ToList()));
-        }
-
         // ── Input ────────────────────────────────────────────────────────
 
         private static void InputPage(VisualElement p)
