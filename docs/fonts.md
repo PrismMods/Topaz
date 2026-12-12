@@ -28,11 +28,11 @@ Appearance → **Font packs** lists packs from a manifest (`fonts.json` at the r
 
 ### Font pickers (font preview)
 
-`PageUI.BuildFontSelector` builds a family dropdown + a weight sub-dropdown. `UIBuilder.Dropdown` takes an optional `IList<TMP_FontAsset> optionFonts` so **each option renders in its own typeface** (family option = its Regular/lightest weight; weight option = that weight). The "Game default" sentinel option keeps the panel font.
+The menu's `Font` and `Weight` rows (`UI/Menu/Pages.cs`) pick a family and, when it has more than one, a weight.
 
 ### Per-part weight overrides
 
-`MainClass.ApplySelectedFont` resolves the selected entry, then `Settings.{StatLabel,StatValue,ComboLabel,ComboValue}Weight` against the same family, and calls `Overlay.SetFont(base, label, value, comboLabel, comboValue)` (nulls = base). Judgements/FPS always use the base font; the KeyViewer gets the base font only. The UI rows live in PageOverlay (`AddWeightRow` — self-rebuilding hosts registered on `RefreshFontWeightRows`, invoked by PageUI after an overlay font change; rows only exist when the family has >1 weight).
+`MainClass.ApplySelectedFont` resolves the selected entry, then `Settings.{StatLabel,StatValue,ComboLabel,ComboValue}Weight` against the same family, and calls `Overlay.SetFont(base, label, value, comboLabel, comboValue)` (nulls = base). Judgements/FPS always use the base font; the KeyViewer gets the base font only.
 
 ### TmpShadow (`Util/TmpShadow.cs`)
 

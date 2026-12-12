@@ -19,7 +19,6 @@ namespace Topaz.UI
 
         // Whether to reopen the settings panel when the editor closes (it's hidden while
         // editing so it doesn't cover the HUD being positioned).
-        private static bool _reopenPanel;
 
         /* Two modes over the same editor. HUD mode edits everything the game shows during
            play; results mode edits only what appears once a level is cleared, plus Topaz's
@@ -67,8 +66,6 @@ namespace Topaz.UI
             if (IsActive) { SwitchLayer(layer); return; }
             _layer = layer;
 
-            _reopenPanel = UICore.IsOpen;
-            if (_reopenPanel) UICore.Close();
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
 
@@ -211,8 +208,6 @@ namespace Topaz.UI
             _canvasGo = null;
             _canvas = null;
             UICore.OnSettingsChanged?.Invoke();
-            if (_reopenPanel && UICore.CanvasRoot != null) UICore.Open();
-            _reopenPanel = false;
         }
 
         // ── Force-show while editing ───────────────────────────────────────

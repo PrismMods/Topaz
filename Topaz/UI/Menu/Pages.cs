@@ -38,7 +38,7 @@ namespace Topaz.UI.Menu
 
         // `then` is what the uGUI row ran after the write; the settings notification unless told otherwise.
         private static Facet.Bind<T> Bind<T>(Func<T> get, Action<T> set, Action then = null)
-            => Facet.Bind.To(get, v => { set(v); if (then != null) { UICore.Stale = true; then(); } else Apply(); });
+            => Facet.Bind.To(get, v => { set(v); if (then != null) { then(); } else Apply(); });
 
         private static Facet.Control<bool> Toggle(VisualElement p, string label, Func<bool> get, Action<bool> set, string help = null, Action then = null)
             => C.Toggle(p, label, Bind(get, set, then), o => o.Help = help);

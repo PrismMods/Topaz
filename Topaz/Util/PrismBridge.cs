@@ -62,8 +62,6 @@ namespace Topaz
             // first frame and its report would otherwise go nowhere.
             PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
             PrismLib.Keys.KeyName = i => ((KeyCode)i).ToString();
-            // So the other mods' scroll-zoom and click handling can stand down over our panels.
-            me.ReportPointerOverUi(() => UI.UICore.IsOpen);
             me.BindKey("SettingsPanel", (int)KeyCode.T, PrismLib.KeyMods.Alt, "Open the settings panel");
             me.BindKey("DebugPanel", (int)KeyCode.D, PrismLib.KeyMods.Alt, "Open the debug panel");
             me.BindKey("SettingsPanelPrism", (int)KeyCode.P, PrismLib.KeyMods.Alt, "Open the Prism settings panel");
@@ -78,21 +76,6 @@ namespace Topaz
         // Opaque on purpose — see the class comment. Cast at use, never in the field type.
         private static string _version = "";
         private static object _me;
-        private static object _input;
-
-        /* Held while KeyLimiter is swallowing keys game-wide. Driven from OnUpdate rather than from
-           the BlockInputs property, which is read several times a frame from Harmony postfixes. */
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void SyncInputClaim(bool blocking)
-        {
-            try
-            {
-                var me = _me as PrismLib.ModHandle;
-                if (blocking) { if (_input == null && me != null) _input = me.ClaimState(PrismLib.StateKey.InputCapture, "panel open"); }
-                else if (_input != null) { ((PrismLib.Claim)_input).Release(); _input = null; }
-            }
-            catch { }
-        }
 
         /* The shared font store: <mods root>/PrismLib/Fonts. Packs installed there are visible
            to every Prism mod, so a 30 MB Korean family is downloaded once rather than per mod.
@@ -385,13 +368,18 @@ namespace Topaz
 
         /* Topaz's OWN menu (UI/Menu), separate from the Prism settings window: Alt+T opens its hub.
            The suite shell is newer than some PrismLib.UI copies another mod may have loaded first,
-           so it is reached through NoInlining doors only; when one fails, Alt+T opens the uGUI
-           panel from then on. */
+           so it is reached through NoInlining doors only; when one fails there is no menu this session,
+           and Alt+T says why. */
         private static bool _menuGone, _menuUp;
 
-        internal static void ToggleMenu() { if (!MenuDoor(ToggleHub)) UI.UICore.Toggle(); }
-        internal static void OpenMenu() { if (!MenuDoor(OpenMenuImpl)) UI.UICore.Open(); }
-        internal static bool MenuUsable => !_menuGone;
+        internal static void ToggleMenu() { if (!MenuDoor(ToggleHub)) NoMenu(); }
+        internal static void OpenMenu() { if (!MenuDoor(OpenMenuImpl)) NoMenu(); }
+        private static void NoMenu() => UI.UpdatePopup.Notice(Loc.T("Topaz's menu could not open"),
+            Loc.T("Another mod loaded an older PrismLib."), Loc.T("Update your other Prism mods, then restart the game."));
+        // Off until the menu is first opened, so asking never loads the shell.
+        internal static bool MenuShowing { get { try { return _menuUp && !_menuGone && MenuShowingImpl(); } catch { return false; } } }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool MenuShowingImpl() => UI.Menu.TopazMenu.Shell.Visible;
         internal static void RelabelMenu() { if (_menuUp) MenuDoor(RelabelMenuImpl); }
 
         private static bool MenuDoor(Action door)
@@ -401,7 +389,7 @@ namespace Topaz
             catch (Exception e)
             {
                 _menuGone = true;
-                TopazLog.Log("[prism] new menu unavailable, using the classic panel: " + e);
+                TopazLog.Log("[prism] menu unavailable: " + e);
                 return false;
             }
         }
@@ -681,7 +669,6 @@ namespace Topaz
                 if (sc != null) add("no-fail", sc.noFail ? "on" : "off");
                 add("autoplay", RDC.auto ? "on" : "off");
                 add("hud hidden", RDC.noHud ? "yes" : "no");
-                add("key block", KeyLimiter.BlockingInputs ? "ACTIVE (other mods' hotkeys are dead)" : "off");
             }
             catch (Exception e) { add("(read failed)", e.Message); }
             return outp;
@@ -724,7 +711,7 @@ namespace Topaz
         {
             try
             {
-                _input = null; _debugClaim = null; _ownsDebug = false;
+                _debugClaim = null; _ownsDebug = false;
                 PrismLib.Claims.ReleaseAll("Topaz");
                 PrismLib.Keys.Unregister("Topaz");
                 PrismLib.Diagnostics.ToggleRequested -= ToggleDebug;

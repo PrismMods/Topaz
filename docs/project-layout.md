@@ -28,30 +28,15 @@ Topaz/
 ├── Patches/
 │   ├── Patches.cs            HarmonyX prefix/postfix patches for overlay/judgement/UI hooks
 │   └── Optimizations.cs      Performance tweak patches (texture, physics, DOTween, etc.)
-├── UI/                       UGUI settings shell (the only settings UI — the old IMGUI panel was deleted June 2026)
-│   ├── UICore.cs             Root canvas + panel + titlebar + footer + body layout + hotkey + open/close + UI scale
-│   ├── Theme.cs              Color palette + runtime accent system (AccentFill/AccentBorder markers) + panel font + 2×2 white sprite
-│   ├── UIBuilder.cs          Static widget factory: Rect/VGroup/Columns/Label/SectionHeader(+WithHelp)/Toggle/Collapsible/NavRow/ToggleCard/NavCard/CardGrid/Slider/Button/DangerButton/ColorPicker/TextInput/Segmented/CycleSelector/ExpandSection/GradientBody/Dropdown(floating)/AccentSwatches
-│   ├── UIBuilder.Handlers.cs Pointer/animation MonoBehaviours behind the widgets: ClickHandler/HoverHandler/ScrollSwallower/SliderControl/ColorPadControl/ExpandAnimator/DangerButtonState/…
-│   ├── PageStack.cs          Per-tab drill-in navigator: Push/Pop subpages with ← Back + breadcrumb top bar (see ui-shell.md)
-│   ├── DragHandle.cs         Titlebar drag: re-parents pointer events to the panel RectTransform
-│   ├── ResizeHandle.cs       8 edge/corner resize handles — BR corner 22px (visible grip), others 12px
-│   ├── TabRail.cs            Left-rail tab nav; auto-wraps each page in a ScrollRect/Viewport/Content + a PageStack
+├── UI/                       The menu and the on-screen editors (see ui-shell.md)
+│   ├── Menu/                 The menu on PrismLib's suite shell: TopazMenu (host, hub), Pages*.cs (one method per page), Icons
+│   ├── UICore.cs             Settings, fonts, accent and apply path shared by the menu and the editors; the Alt+T hotkey
+│   ├── Theme.cs              Color palette, accent and font of the uGUI pieces, pushed into PrismLib's tokens
+│   ├── UIBuilder.cs          The uGUI pieces the popups and editors are built from (+ UIBuilder.Handlers.cs: hover, click)
 │   ├── LocationEditor.cs     Drag-to-position edit mode (own SSO canvas, LocHandle per movable element, axis snapping)
 │   ├── GameUiEditor.cs       Same edit mode for the GAME's HUD elements (drag/scroll/right-click-reset, dimmed handles for inactive elements)
-│   ├── UpdatePopup.cs        "Update available" popup + DuplicateInstallPopup (Mods/ vs UMMMods/ resolution)
-│   ├── LogViewer.cs          In-game TopazLog viewer (Misc → View log): scroll, Refresh, Open in Finder, [dbg] filter
-│   └── Pages/
-│       ├── KeyTokens.cs      Shared TokenFromKeyCode / PrettyTokenLabel helpers
-│       ├── PageOverlay.cs    Overlay root list (NavRows) + per-stat/combo/attempts subpages, separator/weight rows, FPS
-│       ├── PageKeyViewer.cs  Preset lists + preset editor (style cards, DM Note import/export page)
-│       ├── PageKeyViewer.Rows.cs  partial: row grid, cell buttons, drag-reorder, rebind mode, ghost keys, row/cell subpages
-│       ├── PageInput.cs      Menu input-block toggle + Key Limiter (chip editor + listen) + Chatter Blocker + KeyListener component
-│       ├── PageHideUi.cs     Hide UI toggle-card grid with conditional sub-container
-│       ├── PageUI.cs         Panel scale slider, panel/overlay font pickers side-by-side (family + weight, each option previewed in its own font), accent color
-│       ├── PageGameUi.cs     Game-text repaint: game font, title weight, size/spacing/stats sliders; per-element NavCards (tinted = visible) → layout subpages
-│       ├── PageTweaks.cs     "Tweaks" tab — editor autoplay-pause enable toggle + key rebind
-│       └── PageMisc.cs       Read-only stats (RAM savings), Force reload, View log, Optimizations NavRow → subpage, Debug (GameProbe dumps + sweep trace)
+│   ├── UpdatePopup.cs        "Update available" popup, a plain notice, DuplicateInstallPopup (Mods/ vs UMMMods/ resolution)
+│   └── Pages/                KeyTokens (key names), PageMisc (the update status texts)
 └── Util/
     ├── AttemptsStore.cs      Persists per-level attempt counts to `TopazAttempts.txt`
     ├── TopazLog.cs         File-based session logger → `TopazLog.txt`
@@ -69,6 +54,6 @@ Topaz/
     └── UpdateChecker.cs      Self-updater: Repository.json check, zip download/install, duplicate-install resolution
 ```
 
-Pages register via `UICore.Tabs.AddTab(name, BuildPage)` in `MainClass.TryEagerInit` — `BuildPage` takes the tab's `PageStack` and fills `stack.Root`. Root views are built **once** at registration and only shown/hidden on tab switch — root content whose option set depends on runtime state (e.g. the font-weight rows) needs an explicit refresh hook (`PageOverlay.RefreshFontWeightRows`); subpage bodies rebuild at push time, so they don't.
+Pages are listed by `TopazMenu`'s adapter and built each time they open, one method per page in `UI/Menu/Pages*.cs`.
 
 

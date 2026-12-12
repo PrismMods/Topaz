@@ -68,11 +68,9 @@ namespace Topaz.UI.Menu
         /// The same notification the uGUI pages raise, so both panels drive one apply path.
         internal static void Apply()
         {
-            UICore.Stale = true;
             UICore.OnSettingsChanged?.Invoke();
         }
 
-        internal static void OpenClassic() { Shell.Hide(); UICore.Open(); }
 
         // Suite.SansFonts is newer than the shell: without it the menu keeps Facet's own faces.
         private static string[][] Fonts() { try { return SuiteFonts(); } catch { return null; } }
@@ -139,10 +137,8 @@ namespace Topaz.UI.Menu
 
             public override IList<SuiteHubButton> HubButtons() => new[]
             {
-                new SuiteHubButton { Id = "edit-layout", Label = "Edit positions on screen",
+                new SuiteHubButton { Id = "edit-layout", Label = "Edit Positions",
                                      Click = LocationEditor.Open, Showing = () => GameUiEditor.IsActive },
-                new SuiteHubButton { Id = "classic", Label = "Classic menu",
-                                     Click = UICore.Open, Showing = () => UICore.IsOpen },
             };
         }
     }

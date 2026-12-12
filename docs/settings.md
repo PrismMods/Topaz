@@ -178,18 +178,9 @@ The KeyLimiter, ChatterBlocker, and Ghost-key suppression all share a single pre
 
 **Ghost-key suppression** is collected at `Apply` time from the active hand preset's `GhostKeys` into `_ghosts: HashSet<KeyCode>`. It always applies, independent of the limiter and chatter toggles, so pressing a ghost key never registers as a tile hit. The postfix gate fires when any of `_active`, `_chatterActive`, or `_ghosts.Count > 0` is true.
 
-**Menu input block**: the game reads the keyboard through **four independent layers**, all gated on `BlockInputs` (`_blockWhileOpen && UICore.IsOpen && !RDC.auto`). **Autoplay is exempt** (`!RDC.auto`): the game drives an autoplay run through the same input pipeline (`PlayerControl_Update` → planet hits), so blocking it while the panel is open starved the hit tracker — the results showed 0 counts / `NaN%` accuracy. `HitInputEvent` force-hits on `auto`, so a stray keystroke can't double-count. The four layers:
+**Menu input block**: PrismLib's `InputGate` keeps keys, clicks and the wheel from the game while the menu is open and `BlockInputsWhileMenuOpen` is on. Autoplay is a registered bypass: the game drives an autoplay run through the same input pipeline, so blocking it starved the hit tracker (0 counts, `NaN%` accuracy).
 
-| Layer | Used by | Patch |
-| ----- | ------- | ----- |
-| `RDInput.GetMain(ButtonState)` | press counting → `mainPressCount` → `scrPlayer.CountValidKeysPressed` → planet hits | postfix → 0 when state = `WentDown` |
-| `RDInput.WentDown/IsDown(KeyCode)` | raw shortcut keys (R-restart, arrows, …) — straight `Input.GetKeyDown/GetKey` passthroughs | postfix → false |
-| `RDInput.GetState(InputAction, ButtonState)` | Rewired actions behind `restartPress`/`backPress`/`confirmPress`/… properties | postfix → false |
-| `UnityEngine.Input.GetKeyDown(KeyCode)` | menu scenes (scnLevelSelect & co.) poll number-key navigation directly, below RDInput | postfix → false, **except `KeyCode.T`** (Ctrl+T must still close the panel). Extern icall — patched via `KeyLimiter.TryPatchRawInput(harmony)` after `PatchAll`, try/caught so a failed native detour only loses this layer |
-
-`ButtonState`: `WentDown=0, WentUp=1, IsDown=2, IsUp=3`. The `AddHit` prefix additionally returns `false` while blocked.
-
-**`RawReadExempt`**: Topaz's own pollers must keep seeing keys while the menu is open. KeyViewer's `PollKeys` (rain/counting) and PageInput's `KeyListener` (rebind + limiter Listen chips) set `KeyLimiter.RawReadExempt` in try/finally around their reads (main-thread-only plain bool). **Any new mod-side `Input` polling needs the same wrap.** The panel itself reads `UnityEngine.Input` in `UICore.HandleUpdate` (Ctrl+T), covered by the B exemption.
+**`RawReadExempt`**: Topaz's own pollers must keep seeing keys while the menu is open. KeyViewer's `PollKeys` (rain/counting) sets `KeyLimiter.RawReadExempt` in try/finally around its reads (main-thread-only plain bool), and key capture runs inside `InputGate.Exempt`. **Any new mod-side `Input` polling needs one of the two.**
 
 1. **`RDInput.GetMain(ButtonState)` postfix** (limiter/chatter part). Fires when either filter is enabled (`_active || _chatterActive`), state = `WentDown`, and we're not re-entering. Clamps `__result` to `CountAllowedInPressedKeys()`, which iterates `RDInput.GetStateKeys(Down)` (via reflection), resolves each press to a Unity `KeyCode` (direct, async label via `AsyncKeyToUnityKey`, or HID fallback), then applies: **limiter** (drop if `_active && !allowed`) and **chatter** (drop if `_chatterActive` and the key's previous accepted-press time is within `_chatterThresholdSec`). On accept, the key's `_lastPressTime` is updated. P/Space pass when `scrController.state != PlayerControl` (death screen, pause menu, between tiles).
 2. **`RDInput.useKeyLimiter` getter postfix** (`UseKeyLimiterPatch`). Returns `false` while `_active`, so the game's own limiter (`Persistence.keyLimiterKeys`, read only by the keyboard input types' `Main`/`MainIgnoreActive`) never filters alongside ours, whatever the player's list holds. Topaz always filters itself — it no longer writes its keys into the game's list (SkyHook can't name many keys; on Linux `KeyLabelToNativeKeyCode` returns `0xFFFF` for all of them). `ReleaseGameLimiter` only hands back a list an older build took over (`GameLimiterOwned`).
@@ -228,15 +219,13 @@ The `0xE1`/`0xE5` codes were confirmed via diagnostic logging. Earlier guesses b
 | `AutoplayPauseEnabled` | `false` | **Tweaks tab.** Whether the editor's play-mode autoplay pause fires at all. When off, `Tweaks.AutoPauseKeyCode()` returns `KeyCode.None` (never matches) |
 | `AutoplayPauseKey` | `Space` | **Tweaks tab.** Key that pauses/resumes autoplay while play-testing in the editor. Injected into `scnEditor.Update` by a transpiler (see below), so it's rebindable — the game otherwise hardcodes Space |
 
-### UGUI panel preferences (UI shell)
+### Menu look
 
 | Field | Default | Purpose |
 | ----- | ------- | ------- |
-| `UiScale` | `1.0` | Panel UI scale (0.5–2). Implemented by shrinking the CanvasScaler reference resolution; panel sizeDelta is counter-scaled so on-screen size stays constant |
-| `UiFontName` | `"Paperlogy-4Regular"` | Selected panel font (from `FontLoader` scan); missing/stale names fall back to `fonts[0]` |
-| `UiAccentCustom` | `false` | If true, the accent color picker is shown instead of preset swatches |
+| `UiScale` | `1.0` | Menu scale (0.5–2) |
+| `UiFontName` | `"Paperlogy-4Regular"` | Font of the update popups and the on-screen editors (from `FontLoader` scan); missing names fall back to `fonts[0]` |
 | `UiAccentR/G/B` | periwinkle | Saved accent color, applied via `Theme.ApplyAccent` on init |
-| `UiPanelWidth` / `UiPanelHeight` | `840` / `540` | Panel dimensions in canonical scale-1.0 units, saved on Close. Position is **not** saved — the panel always re-centers on Open |
 
 ---
 

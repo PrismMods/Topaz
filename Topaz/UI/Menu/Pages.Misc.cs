@@ -21,9 +21,8 @@ namespace Topaz.UI.Menu
             Slider(c, "UI scale", 0.5f, 2f, () => S.UiScale, UICore.ApplyScale, step: 0.05f, then: () => { Apply(); TopazMenu.Shell.ApplyLook(); });
 
             c = Card(p, "Accent");
-            // UiAccentCustom only says whether the uGUI panel shows its color picker instead of its presets.
             C.Colour(c, "Accent color", Bind(() => new Color(S.UiAccentR, S.UiAccentG, S.UiAccentB, 1f),
-                     v => { S.UiAccentCustom = true; UICore.ApplyAccent(v); }, () => { Apply(); TopazMenu.Dress(); }));
+                     UICore.ApplyAccent, () => { Apply(); TopazMenu.Dress(); }));
             Toggle(c, "Apply accent as theme color", () => S.AccentAsTheme, v => S.AccentAsTheme = v);
 
             c = Card(p, "Font");
@@ -206,7 +205,6 @@ namespace Topaz.UI.Menu
             C.Info(c, "Hotkey", () => "Alt+T");
             shell.SidebarRow(c);
             if (PrismBridge.Available) shell.PrismLinkRow(c, PrismBridge.ToggleSettings, () => PrismBridge.Available);
-            shell.ClassicMenuRow(c, TopazMenu.OpenClassic);
         }
     }
 }

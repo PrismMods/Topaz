@@ -93,7 +93,7 @@ namespace TopazKv.UI
 {
     internal static class UICore
     {
-        internal static bool MenuShowing => Topaz.UI.UICore.IsOpen;
+        internal static bool MenuShowing => Topaz.PrismBridge.MenuShowing;
         internal static bool IsArranging => Topaz.UI.LocationEditor.IsActive;
         internal static bool IsReorganizing => false;
     }

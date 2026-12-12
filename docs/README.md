@@ -14,7 +14,7 @@ Project philosophy: **minimal and lightweight, but highly customizable.**
 
 ## The settings panel
 
-- **[Settings Panel Shell](ui-shell.md)** — panel architecture, PageStack drill-in navigation, widget conventions (NavRow, cards, floating dropdown), hotkey, page conventions.
+- **[The menu](ui-shell.md)** — its pieces, the rules its pages follow, the hotkey and the master switch.
 - **[Settings Fields](settings.md)** — every serialized field in `Settings.cs` with defaults and purpose, plus `ColorGradient`/`ColorStop`.
 
 ## The HUD

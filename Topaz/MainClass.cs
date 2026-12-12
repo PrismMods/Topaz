@@ -106,8 +106,6 @@ namespace Topaz
             // autoplay drives hits and for our own key viewer / rebind pollers.
             PrismLib.UI.Toolkit.InputGate.AddBypass(() => { try { return RDC.auto; } catch { return false; } });
             PrismLib.UI.Toolkit.InputGate.AddExemption(() => KeyLimiter.RawReadExempt);
-            // Our uGUI menu stays clickable beside an open Prism window.
-            PrismLib.UI.Toolkit.InputGate.AddMouseExemption(() => UICore.IsOpen);
             // Patch at the same early point as always when the master switch is on; a
             // master-off launch stays fully hands-off until the rail switch flips.
             if (Settings.ModEnabled) PatchAllOnce();
@@ -132,8 +130,6 @@ namespace Topaz
             // Harmony surfaces at THIS call site, not inside the method's own try/catch).
             try { LoadProfiler.TryPatch(harmony); }
             catch (Exception e) { TopazLog.Log("[Topaz] LoadProfiler patch failed: " + e.Message); }
-            try { KeyLimiter.TryPatchRawInput(harmony); }
-            catch (Exception e) { TopazLog.Log("TryPatchRawInput skipped: " + e.Message); }
             SkyHookEvdev.Rearm();
         }
 
@@ -245,7 +241,6 @@ namespace Topaz
                 PrismLib.UI.Toolkit.InputGate.EnsureInstalled("Topaz", GatePatch);
                 PrismLib.UI.Toolkit.FontFix.EnsureInstalled("Topaz", GatePatch);
             }
-            if (PrismBridge.Available) PrismBridge.SyncInputClaim(KeyLimiter.BlockingInputs);
             FontPacks.Tick();
             if (_forceReloadPending) { _forceReloadPending = false; DoForceReload(); }
             // Drop the previous font assets a beat after a force reload — only once every
@@ -368,7 +363,7 @@ namespace Topaz
         // Builds the settings panel + tabs over the current font list. Reused by force-reload.
         private static void BuildUI()
         {
-            UICore.Initialize(_modEntry, Settings, () =>
+            UICore.Initialize(Settings, () =>
             {
                 overlay?.ApplySettings(Settings);
                 keyViewer?.ApplySettings(Settings);
@@ -376,37 +371,7 @@ namespace Topaz
                 GameUiLayout.Reapply();
             }, availableFonts);
             UICore.OnKeyViewerRebuild = () => keyViewer?.Rebuild(Settings);
-            /* Tabs group by WHOSE pixels they change: Overlay = Topaz's on-screen stuff, Game UI
-               = the game's, Appearance = the panel itself (Key Viewer is too big to nest). Order
-               matters: PageKeyViewer's weight rows need PageOverlay first (it resets
-               RefreshFontWeightRows), and pages sharing a tab append in composition order. */
-            UICore.Tabs.AddTab("Overlay", stack =>
-            {
-                PageOverlay.Build(stack);
-                UIBuilder.Spacer(stack.Root);
-                PageUI.BuildLocations(stack);
-            });
-            UICore.Tabs.AddTab("Key Viewer", PageKeyViewer.Build);
-            UICore.Tabs.AddTab("Input", PageInput.Build);
-            UICore.Tabs.AddTab("Game UI", stack =>
-            {
-                PageHideUi.Build(stack);
-                UIBuilder.Spacer(stack.Root);
-                PageGameUi.Build(stack);
-            });
-            UICore.Tabs.AddTab("Appearance", PageUI.Build);
-            UICore.Tabs.AddTab("Misc", stack =>
-            {
-                PageTweaks.Build(stack);
-                UIBuilder.Spacer(stack.Root);
-                PageMisc.Build(stack);
-            });
-            // Master kill-switch pinned under the tabs — flips the whole mod on/off
-            // without a trip to UMM's own settings window.
-            UICore.Tabs.AddMasterSwitch("Mod enabled", Settings.ModEnabled, SetMasterEnabled);
         }
-
-        internal static void RebuildPanel() { UICore.Dispose(); BuildUI(); }
 
         // Misc → Debug "Force reload": re-scan fonts (pick up newly dropped files), rebuild the
         // panel so the pickers show them, and reapply everything — without a UMM reload. Set via
@@ -417,13 +382,11 @@ namespace Topaz
         {
             try
             {
-                bool wasOpen = UICore.IsOpen;
                 // Keep the OLD assets alive; re-scan into fresh entries, re-apply everything onto
                 // the new fonts, THEN drop the old ones (deferred in Tick) so no text — panel,
                 // overlay, or the incrementally-swept game text — is left on a destroyed material.
                 var oldFonts = availableFonts;
                 availableFonts = FontLoader.ScanFonts(_modEntry.Path);
-                UICore.Dispose();
                 BuildUI();
                 ApplySelectedFont();
                 overlay?.ApplySettings(Settings);
@@ -435,8 +398,6 @@ namespace Topaz
                     KeyLimiter.Apply(Settings);
                     GameUiLayout.Reapply();
                 }
-                UICore.Stale = false;
-                if (wasOpen) UICore.Open();
                 PrismBridge.RelabelMenu();
                 // A prior pending set (rapid double reload) is unreferenced by now — drop it.
                 if (_oldFonts != null) FontLoader.DestroyTmpAssets(_oldFonts);
@@ -497,7 +458,6 @@ namespace Topaz
             Resources.UnloadUnusedAssets();
             long after = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
             LastUnloadSavingsBytes = before - after;
-            PageMisc.RefreshSavings();
         }
 
         internal static void ApplySelectedFont()
@@ -600,7 +560,6 @@ namespace Topaz
             UpdatePopup.Close();
             UI.UpdateToast.Dispose();
             DuplicateInstallPopup.Close();
-            UICore.Dispose();
             if (_tickerGo != null) { UnityEngine.Object.Destroy(_tickerGo); _tickerGo = null; }
         }
     }
