@@ -41,4 +41,10 @@ Tested Environments:
 1. Install the UMMCompat plugin.
 2. Extract into `…/A Dance of Fire and Ice/UMMMods/`.
 
+## Good to know
+
+- **Unofficial.** Topaz isn't made by or affiliated with 7th Beat Games.
+- **Stability.** Mods and mod loaders can crash the game or make it unstable. After the game updates, uninstall your mod loader, then install it again once your mods support the new version.
+- **Major AI use.** AI tools wrote much of this project's code and documentation. People direct, review and test the work.
+
 See [REFERENCE.md](REFERENCE.md) for the developer reference.
