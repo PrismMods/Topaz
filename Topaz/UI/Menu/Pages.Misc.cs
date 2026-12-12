@@ -119,7 +119,7 @@ namespace Topaz.UI.Menu
                 + "by the same amount — the song is never re-pitched and the\n"
                 + "first real hit still falls on its beat.");
             // Switching it off puts any stretched tiles back at once.
-            var on = C.ToggleGroup(c, "Slow the countdown", Bind(() => S.CountdownSlowdown, v => S.CountdownSlowdown = v,
+            var on = Group(c, "Slow the countdown", Bind(() => S.CountdownSlowdown, v => S.CountdownSlowdown = v,
                                    () => { Countdown.OnSettingChanged(); Apply(); }));
             Slider(on, "Minimum tempo", 100f, 1000f, () => S.CountdownMinBpm,
                    v => { S.CountdownMinBpm = v; if (S.CountdownMaxBpm < v) S.CountdownMaxBpm = v; }, "0", 10f);
@@ -149,13 +149,13 @@ namespace Topaz.UI.Menu
             Button(c, "Open releases page", () => Application.OpenURL(UpdateChecker.ReleasesPage));
 
             c = Card(p, "Optimizations");
-            C.ToggleSubPage(c, "Optimizations", Bind(() => S.OptimizationsEnabled, v => S.OptimizationsEnabled = v), Optimizations);
+            SwitchPage(c, "Optimizations", Bind(() => S.OptimizationsEnabled, v => S.OptimizationsEnabled = v), Optimizations);
             C.Info(c, "RAM savings (last scene load)", () => MainClass.LastUnloadSavingsBytes < 0 ? "—"
                 : (MainClass.LastUnloadSavingsBytes / (1024f * 1024f)).ToString("+0.00;-0.00;0.00") + " MB");
 
             c = Card(p, "Debug");
             Button(c, "View log", PrismBridge.ToggleDebug);
-            var dev = C.ToggleGroup(c, "Debug mode", Bind(() => S.DebugMode, v => S.DebugMode = v));
+            var dev = Group(c, "Debug mode", Bind(() => S.DebugMode, v => S.DebugMode = v));
             Button(dev, "Force reload", MainClass.RequestForceReload, "Reload");
             C.Text(dev, "Filter", Facet.Bind.To(() => GameProbe.Filter, v => { GameProbe.Filter = v ?? ""; if (GameFontApplier.DiagEnabled) TraceFilter(); }));
             Button(dev, "Dump texts", GameProbe.DumpTexts, "Dump");
@@ -163,7 +163,7 @@ namespace Topaz.UI.Menu
             Button(dev, "Dump assets (sprites/textures)", GameProbe.DumpAssets, "Dump");
             C.Text(dev, "Component type", Facet.Bind.To(() => _component, v => _component = v));
             Button(dev, "Dump components", () => GameProbe.DumpComponents(_component), "Dump");
-            C.Toggle(dev, "Trace font sweep", Facet.Bind.To(() => GameFontApplier.DiagEnabled, v => { GameFontApplier.DiagEnabled = v; TraceFilter(); }));
+            Left(C.Toggle(dev, "Trace font sweep", Facet.Bind.To(() => GameFontApplier.DiagEnabled, v => { GameFontApplier.DiagEnabled = v; TraceFilter(); })));
         }
 
         private static string _component = "";

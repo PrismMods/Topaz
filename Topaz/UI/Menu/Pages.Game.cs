@@ -126,7 +126,7 @@ namespace Topaz.UI.Menu
             Toggle(c, "Beta build text", () => S.HideBetaBuild, v => S.HideBetaBuild = v);
             Toggle(c, "Autoplay controls", () => S.HideControlsTip, v => S.HideControlsTip = v);
 
-            var on = C.ToggleGroup(Card(some, "Judgements"), "Hide judgements", Bind(() => S.HideJudgementsEnabled, v => S.HideJudgementsEnabled = v));
+            var on = Group(Card(some, "Judgements"), "Hide judgements", Bind(() => S.HideJudgementsEnabled, v => S.HideJudgementsEnabled = v));
             Toggle(on, "All judgements", () => S.HideJudgementsAll, v => S.HideJudgementsAll = v);
             var each = C.When(on, () => !S.HideJudgementsAll);
             Toggle(each, "Perfects", () => S.HideJudgementsPerfect, v => S.HideJudgementsPerfect = v);
@@ -199,7 +199,7 @@ namespace Topaz.UI.Menu
             foreach (var def in ResultsFields.All)
             {
                 var d = def;
-                C.ToggleSubPage(fields, d.Label, Bind(() => !(S.ResultsFieldFor(d.Key)?.Hidden ?? false),
+                SwitchPage(fields, d.Label, Bind(() => !(S.ResultsFieldFor(d.Key)?.Hidden ?? false),
                     v => S.ResultsFieldFor(d.Key, create: true).Hidden = !v), b => ResultsFieldPage(b, d));
             }
         }
@@ -208,7 +208,7 @@ namespace Topaz.UI.Menu
         {
             Action moved = () => GameUiLayout.ApplyOne(key);
             Func<GameUiOverride> get = () => GameUiLayout.GetOverride(key, false), make = () => GameUiLayout.GetOverride(key, true);
-            C.ToggleSubPage(p, label, Bind(() => !(get()?.Hidden ?? false), v => make().Hidden = !v, () => { moved(); Apply(); }), b =>
+            SwitchPage(p, label, Bind(() => !(get()?.Hidden ?? false), v => make().Hidden = !v, () => { moved(); Apply(); }), b =>
             {
                 var c = Card(b, null);
                 // Canvas units: a 1920×1080 canvas with room to push a piece off it.

@@ -41,7 +41,26 @@ namespace Topaz.UI.Menu
             => Facet.Bind.To(get, v => { set(v); if (then != null) { UICore.Stale = true; then(); } else Apply(); });
 
         private static Facet.Control<bool> Toggle(VisualElement p, string label, Func<bool> get, Action<bool> set, string help = null, Action then = null)
-            => C.Toggle(p, label, Bind(get, set, then), o => o.Help = help);
+            => Left(C.Toggle(p, label, Bind(get, set, then), o => o.Help = help));
+
+        private static void SwitchPage(VisualElement p, string label, Facet.Bind<bool> on, Action<VisualElement> build)
+            => Left(C.ToggleSubPage(p, label, on, build));
+
+        private static VisualElement Group(VisualElement p, string label, Facet.Bind<bool> on)
+        {
+            var body = C.ToggleGroup(p, label, on, out var c);
+            Left(c);
+            return body;
+        }
+
+        // Celestine stands a switch before its label; Facet builds it at the row's end.
+        private static Facet.Control<bool> Left(Facet.Control<bool> c)
+        {
+            var s = c.Root.Q("control") ?? c.Input;   // a page header holds the switch itself
+            c.Root.Insert(0, s);
+            s.style.marginRight = 10f;
+            return c;
+        }
 
         private static void Slider(VisualElement p, string label, float min, float max, Func<float> get, Action<float> set,
                                    string format = "0.00", float step = 0f, Action then = null)
@@ -60,7 +79,8 @@ namespace Topaz.UI.Menu
 
         private static VisualElement Page(VisualElement p, string title, string description = null, Facet.Bind<bool> on = null)
         {
-            C.PageHeader(p, title, on, o => o.Description = description);
+            var head = C.PageHeader(p, title, on, o => o.Description = description);
+            if (on != null) Left(head);
             return p;
         }
 
@@ -163,7 +183,7 @@ namespace Topaz.UI.Menu
                     if (g.Stops.Count == 0) g.Stops.Add(new ColorStop());
                     var s = g.Stops[0]; s.R = c.r; s.G = c.g; s.B = c.b; s.A = c.a;
                 }), o => o.Alpha = true);
-            var perfect = C.ToggleGroup(p, "Perfect color (t=1)", Bind(() => g.HasPerfectColor, v => g.HasPerfectColor = v));
+            var perfect = Group(p, "Perfect color (t=1)", Bind(() => g.HasPerfectColor, v => g.HasPerfectColor = v));
             C.Colour(perfect, "Color", Bind(() => new Color(g.PR, g.PG, g.PB, g.PA),
                 c => { g.PR = c.r; g.PG = c.g; g.PB = c.b; g.PA = c.a; }), o => o.Alpha = true);
         }

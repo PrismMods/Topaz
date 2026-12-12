@@ -42,7 +42,7 @@ namespace Topaz.UI.Menu
                  () => S.SongDurationPosition, v => S.SongDurationPosition = v);
             Stat(stats, "Level Duration", "levelduration", () => S.ShowLevelDuration, v => S.ShowLevelDuration = v, "Level Length", () => S.LevelDurationLabel, v => S.LevelDurationLabel = v,
                  () => S.LevelDurationPosition, v => S.LevelDurationPosition = v);
-            C.ToggleSubPage(stats, "Best %", Bind(() => S.ShowBestProgress, v => S.ShowBestProgress = v), b =>
+            SwitchPage(stats, "Best %", Bind(() => S.ShowBestProgress, v => S.ShowBestProgress = v), b =>
             {
                 var card = Card(b, null);
                 StatLabel(card, "Best", () => S.BestLabel, v => S.BestLabel = v);
@@ -51,7 +51,7 @@ namespace Topaz.UI.Menu
                 Pick(C.When(card, () => !S.BestInAttempts), "Position", Sides, () => (int)S.BestPosition, v => S.BestPosition = (OverlayPosition)v);
                 StatColours(Card(b, "Color"), "best", true);
             });
-            C.ToggleSubPage(stats, "Progress Bar", Bind(() => S.ShowProgressBar, v => S.ShowProgressBar = v), b =>
+            SwitchPage(stats, "Progress Bar", Bind(() => S.ShowProgressBar, v => S.ShowProgressBar = v), b =>
             {
                 var card = Card(b, null);
                 Slider(card, "Height", 1f, 24f, () => S.ProgressBarHeight, v => S.ProgressBarHeight = v, "0", 1f);
@@ -71,7 +71,7 @@ namespace Topaz.UI.Menu
                                  Func<ColorGradient> gradient = null, string shared = null, Func<bool> useShared = null, Action<bool> setShared = null,
                                  bool valueColour = true)
         {
-            C.ToggleSubPage(p, name, Bind(on, setOn), b =>
+            SwitchPage(p, name, Bind(on, setOn), b =>
             {
                 var card = Card(b, null);
                 StatLabel(card, def, label, setLabel);
@@ -103,21 +103,21 @@ namespace Topaz.UI.Menu
         {
             Page(p, "Timing", "Meters that show how early or late you hit.");
             var card = Card(p, null);
-            C.ToggleSubPage(card, "Timing Scale", Bind(() => S.ShowTimingScale, v => S.ShowTimingScale = v), b =>
+            SwitchPage(card, "Timing Scale", Bind(() => S.ShowTimingScale, v => S.ShowTimingScale = v), b =>
             {
                 var c = Card(b, null);
                 Slider(c, "Y offset", -300f, 300f, () => S.TimingScaleY, v => S.TimingScaleY = v, "0", 1f);
                 Slider(c, "Size", 0.25f, 2f, () => S.TimingScaleSize, v => S.TimingScaleSize = v);
             });
-            C.ToggleSubPage(card, "Judgements", Bind(() => S.ShowJudgements, v => S.ShowJudgements = v), b =>
+            SwitchPage(card, "Judgements", Bind(() => S.ShowJudgements, v => S.ShowJudgements = v), b =>
             {
                 var c = Card(b, null);
                 Slider(c, "Y offset", 0f, 400f, () => S.JudgementsY, v => S.JudgementsY = v, "0", 1f);
                 Slider(c, "Size", 0.25f, 2f, () => S.JudgementsSize, v => S.JudgementsSize = v);
                 Slider(c, "Gap", 0f, 60f, () => S.JudgementsGap, v => S.JudgementsGap = v, "0", 1f);
             });
-            C.ToggleSubPage(card, "Timing Graph", Bind(() => S.ShowTimingGraph, v => S.ShowTimingGraph = v), TimingGraph);
-            C.ToggleSubPage(card, "Combo Display", Bind(() => S.ShowComboDisplay, v => S.ShowComboDisplay = v), Combo);
+            SwitchPage(card, "Timing Graph", Bind(() => S.ShowTimingGraph, v => S.ShowTimingGraph = v), TimingGraph);
+            SwitchPage(card, "Combo Display", Bind(() => S.ShowComboDisplay, v => S.ShowComboDisplay = v), Combo);
         }
 
         private static void TimingGraph(VisualElement b)
@@ -137,7 +137,7 @@ namespace Topaz.UI.Menu
                 + "cleared. It slides there on completion.\n"
                 + "Drag each one in its own editor layer: Overlay for\n"
                 + "play, Results for the results screen.");
-            var on = C.ToggleGroup(r, "Separate results position", Bind(() => S.TimingGraphResultsPos, v => S.TimingGraphResultsPos = v));
+            var on = Group(r, "Separate results position", Bind(() => S.TimingGraphResultsPos, v => S.TimingGraphResultsPos = v));
             Slider(on, "Results X", 0f, 1f, () => S.TimingGraphResultsX, v => S.TimingGraphResultsX = v);
             Slider(on, "Results Y", 0f, 1f, () => S.TimingGraphResultsY, v => S.TimingGraphResultsY = v);
             Slider(on, "Results scale", 0.25f, 4f, () => S.TimingGraphResultsScale, v => S.TimingGraphResultsScale = v);
@@ -210,7 +210,7 @@ namespace Topaz.UI.Menu
             Toggle(c, "Apply master font to all overlays", () => S.OverlayMasterFontEnabled, v => S.OverlayMasterFontEnabled = v, then: Fonted);
 
             c = Card(p, "Shadow");
-            var on = C.ToggleGroup(c, "Text shadow", Bind(() => S.OverlayShadowEnabled, v => S.OverlayShadowEnabled = v));
+            var on = Group(c, "Text shadow", Bind(() => S.OverlayShadowEnabled, v => S.OverlayShadowEnabled = v));
             Colour(on, "Color", () => S.OverlayShadowColor, v => S.OverlayShadowColor = v, HalfBlack);
         }
 
