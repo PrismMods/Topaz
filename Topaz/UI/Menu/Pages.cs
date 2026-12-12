@@ -53,11 +53,11 @@ namespace Topaz.UI.Menu
             return body;
         }
 
-        // As in Celestine, a switch with settings under it (a page, a group, the whole page) stands before its label;
-        // a plain one stays at the row's end.
+        // As in Celestine, a switch with settings under it (a page, a group) stands before its label;
+        // a plain one and a page header's own stay at the row's end.
         private static void Left(Facet.Control<bool> c)
         {
-            var s = c.Root.Q("control") ?? c.Input;   // a page header holds the switch itself
+            var s = c.Root.Q("control");
             c.Root.Insert(0, s);
             s.style.marginRight = 10f;
         }
@@ -80,7 +80,6 @@ namespace Topaz.UI.Menu
         private static VisualElement Page(VisualElement p, string title, string description = null, Facet.Bind<bool> on = null)
         {
             var head = C.PageHeader(p, title, on, o => o.Description = description);
-            if (on != null) Left(head);
             PrismLib.UI.Toolkit.Suite.AlignHeader(head.Root);
             return p;
         }
