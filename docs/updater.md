@@ -8,7 +8,13 @@ UMMCompat doesn't run UMM's own updater, so the mod updates itself. `UpdateCheck
 
 **Dual-install handling.** Native UMM loads from `<game>/Mods/Topaz`, MelonLoader+UMMCompat from `<game>/UMMMods/Topaz`. When both exist (and `Settings.IgnoreDuplicateInstall` is unset), `DuplicateInstallPopup` asks which loader is in use and offers to delete the unused copy. Deleting the _running_ copy first flushes and carries `Settings.xml`/`keycounts.txt`/`TopazAttempts.txt` to the kept dir. The version check runs after the prompt resolves.
 
-**From Bismuth (`Util/FromBismuth.cs`).** Topaz was called Bismuth up to 1.3.x, and those builds' updater only takes a release asset named `Bismuth*.zip` with a `Bismuth/` root. `release.sh` therefore also packs the same payload as `Bismuth.zip`; attach both zips to every release. A 1.x install that updates through it runs Topaz from `<loader>/Bismuth`, so install detection accepts that folder when its Info.json says `Topaz`. `FromBismuth.Run` (before settings load, every launch) then:
+**From Bismuth (`Util/FromBismuth.cs`).** Topaz was called Bismuth up to 1.3.x, and those builds can only unpack a zip with a `Bismuth/` root. Topaz 1.4.0 is their way over: its release also has `Bismuth.zip`, the same payload under the old name, and from 1.4.0 on the updater takes `Topaz.zip`. So later releases need only `Topaz.zip`, as long as these two stay:
+- **The 1.4.0 release and its `Bismuth.zip`, for Bismuth 1.3.4 to 1.3.6.** They skip releases without a `Bismuth*.zip`, but look only at the newest 30, pre-releases included. When 1.4.0 is about to leave those 30, attach a `Bismuth.zip` to a newer release (the payload in a `Bismuth/` folder) if people still run them.
+- **The first entry of `Repository.json`, for Bismuth 1.3.3 and older.** They install the first `DownloadUrl` whatever its `Id`. UMM's own updater matches by `Id`, so it uses the `Topaz` entry.
+
+Never create another repository named `PrismMods/Bismuth`: those builds reach this one through GitHub's redirect from that name.
+
+A 1.x install that updates through it runs Topaz from `<loader>/Bismuth`, so install detection accepts that folder when its Info.json says `Topaz`. `FromBismuth.Run` (before settings load, every launch) then:
 - renames `BismuthAttempts.txt` to `TopazAttempts.txt` and drops the old `Bismuth.dll`, `BismuthLog.txt` and `BismuthSymbols` font;
 - when a real Bismuth install (Info.json `Id: Bismuth`) sits beside this one, copies its user files in if this install has no `Settings.xml` yet, and renames its Info.json to `Info.json.retired` so UMM stops loading it. The retired folder is deleted on a later launch, once Bismuth is no longer running.
 

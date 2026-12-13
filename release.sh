@@ -46,8 +46,10 @@ lib/update-prismlib.sh
 # Bump version fields in-place.
 echo "$VERSION" > VERSION.txt
 jq --arg v "$VERSION" '.Version = $v' Info.json > Info.json.tmp && mv Info.json.tmp Info.json
+# Only Topaz's entry. The first one stays on Bismuth.zip of 1.4.0: Bismuth 1.3.3 and older install whatever comes first,
+# and can only unpack a Bismuth/ root (docs/updater.md).
 jq --arg v "$VERSION" --arg url "$DOWNLOAD_URL" \
-    '.Releases[0].Version = $v | .Releases[0].DownloadUrl = $url' \
+    '(.Releases[] | select(.Id == "Topaz")) |= (.Version = $v | .DownloadUrl = $url)' \
     Repository.json > Repository.json.tmp && mv Repository.json.tmp Repository.json
 
 # Build. ADOFAI_MANAGED / GAME_ROOT override the csproj's macOS paths (release-linux.sh sets them).
@@ -77,26 +79,17 @@ cp lib/PrismLib.dll "$STAGE/Topaz/PrismLib.bundle"
 cp Info.json "$STAGE/Topaz/"
 cp Topaz/Resources/TopazSymbols.ttf Topaz/Resources/TopazSymbols-LICENSE.txt "$STAGE/Topaz/Resources/"
 
-# Zip it (<name>.zip with the payload in a <name>/ root folder).
-pack() {
-    rm -f "$1.zip"
-    if command -v zip > /dev/null; then
-        (cd "$STAGE" && zip -qr "$1.zip" "$1")
-    else
-        (cd "$STAGE" && python3 -m zipfile -c "$1.zip" "$1")
-    fi
-    mv "$STAGE/$1.zip" .
-}
-pack Topaz
-# Topaz was Bismuth up to 1.3.x, and those builds' updater only takes a release zip named
-# Bismuth* with a Bismuth/ root. The same payload goes up that way too, so they update into
-# Topaz, which carries their data over on its first launch (FromBismuth.cs).
-mv "$STAGE/Topaz" "$STAGE/Bismuth"
-pack Bismuth
+rm -f "$ZIP_NAME"
+if command -v zip > /dev/null; then
+    (cd "$STAGE" && zip -qr "$ZIP_NAME" Topaz)
+else
+    (cd "$STAGE" && python3 -m zipfile -c "$ZIP_NAME" Topaz)
+fi
+mv "$STAGE/$ZIP_NAME" .
 
-echo "Built $ZIP_NAME and the legacy Bismuth.zip"
+echo "Built $ZIP_NAME"
 echo "Next steps:"
 echo "  git commit -am 'v$VERSION' && git push"
 echo "  git tag v$VERSION && git push --tags"
-echo "  gh release create v$VERSION $ZIP_NAME Bismuth.zip --title 'v$VERSION' --notes-file -"
+echo "  gh release create v$VERSION $ZIP_NAME --title 'v$VERSION' --notes-file -"
 echo "  ./release.sh modlist $VERSION"
