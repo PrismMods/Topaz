@@ -35,7 +35,7 @@ ADOFAI 2.9.8에서는 [Topaz 1.3.6](https://github.com/PrismMods/Topaz/releases/
 
 ### MelonLoader를 사용하는 경우
 
-*맥과 리눅스에서는 [Celestine Client](https://github.com/sbrothers7/CelestineClient/releases/latest)가 MelonLoader와 UMMBridge를 설치해 줍니다. 그다음 2단계부터 진행하세요.*
+*맥과 리눅스에서는 [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest)가 MelonLoader와 UMMBridge를 설치해 줍니다. 그다음 2단계부터 진행하세요.*
 
 1. [UMMBridge](https://github.com/modlist-org/UMMBridge/releases/latest) 플러그인을 설치하세요. 윈도우에서의 설치 방법은 [설치 가이드(영어)](https://prismmods.github.io/topaz/docs/install/)에 있습니다.
 2. `…/A Dance of Fire and Ice/UMMMods/`에 압축을 해제하세요.

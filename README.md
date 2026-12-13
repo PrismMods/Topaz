@@ -35,7 +35,7 @@ Tested Environments:
 
 ### If you are using MelonLoader
 
-*On macOS and Linux, [Celestine Client](https://github.com/sbrothers7/CelestineClient/releases/latest) installs MelonLoader and UMMBridge for you. Then start at step 2.*
+*On macOS and Linux, [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest) installs MelonLoader and UMMBridge for you. Then start at step 2.*
 
 1. Install the [UMMBridge](https://github.com/modlist-org/UMMBridge/releases/latest) plugin. On Windows, the [install guide](https://prismmods.github.io/topaz/docs/install/) has the steps.
 2. Extract into `…/A Dance of Fire and Ice/UMMMods/`.
