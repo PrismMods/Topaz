@@ -40,7 +40,7 @@ ADOFAI 2.9.8에서는 [Topaz 1.3.6](https://github.com/PrismMods/Topaz/releases/
 1. [UMMBridge](https://github.com/modlist-org/UMMBridge/releases/latest) 플러그인을 설치하세요. 윈도우에서의 설치 방법은 [설치 가이드(영어)](https://prismmods.github.io/topaz/docs/install/)에 있습니다.
 2. `…/A Dance of Fire and Ice/UMMMods/`에 압축을 해제하세요.
 
-## 알아 두세요
+## 참고 사항
 
 - **비공식 프로젝트.** Topaz 프로젝트는 7th Beat Games가 만들지 않았으며, 제휴 관계도 없습니다.
 - **안정성.** 모드와 모드 로더는 게임을 튕기게 하거나 불안정하게 만들 수 있습니다. 게임이 업데이트되면 모드 로더를 제거하고, 사용하는 모드가 새 버전을 지원할 때 다시 설치하세요.

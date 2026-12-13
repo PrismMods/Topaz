@@ -40,7 +40,7 @@ Tested Environments:
 1. Install the [UMMBridge](https://github.com/modlist-org/UMMBridge/releases/latest) plugin. On Windows, the [install guide](https://prismmods.github.io/topaz/docs/install/) has the steps.
 2. Extract into `…/A Dance of Fire and Ice/UMMMods/`.
 
-## Good to know
+## Notes
 
 - **Unofficial.** Topaz isn't made by or affiliated with 7th Beat Games.
 - **Stability.** Mods and mod loaders can crash the game or make it unstable. After the game updates, uninstall your mod loader, then install it again once your mods support the new version.
