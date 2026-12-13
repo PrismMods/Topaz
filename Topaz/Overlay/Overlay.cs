@@ -49,6 +49,7 @@ namespace Topaz
         private int _attempts;
         private int _fullAttempts;
         private string _currentLevelKey;
+        private readonly LevelSweepGate _sweepGate = new LevelSweepGate();
         private int _combo;
         // Per-attempt hit offsets in ms, for the timing row and the timing graph.
         internal readonly HitOffsets Offsets = new HitOffsets();
@@ -257,6 +258,7 @@ namespace Topaz
         private void OnSceneUnloaded(Scene _)
         {
             inLevel = false;
+            _sweepGate.SceneUnloaded();
             ClearResultsShown();
             RDC.noHud = false;
             _levelNameOrigPos = null;
