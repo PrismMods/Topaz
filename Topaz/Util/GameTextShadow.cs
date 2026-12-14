@@ -163,6 +163,9 @@ namespace Topaz
         {
             private void LateUpdate()
             {
+                // Nothing left to drive: the mod stopped, or a UMM Reload left this assembly
+                // behind. Go away; the next OnEnable makes a fresh driver.
+                if (_live.Count == 0) { Destroy(gameObject); _driverGo = null; return; }
                 _tickWatch.Start();
                 for (int i = _live.Count - 1; i >= 0; i--)
                 {

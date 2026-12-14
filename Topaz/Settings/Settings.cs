@@ -6,12 +6,6 @@ namespace Topaz
     public enum OverlayPosition { Left, Right }
     public enum TextAlign { Left, Center, Right }
 
-    public class KvColor
-    {
-        public float R, G, B, A;
-        public UnityEngine.Color ToColor() => new UnityEngine.Color(R, G, B, A);
-    }
-
     /* One results field's overrides. X/Y are NaN until moved, which means "use the built-in
        default position" — a sentinel rather than 0,0, since 0,0 is a legitimate corner. */
     public class ResultsField
@@ -40,106 +34,6 @@ namespace Topaz
         public string Key;
         public KvColor Label;
         public KvColor Value;
-    }
-
-    public class KeyViewerCell
-    {
-        public string Token = "";    // "Tab" / "KPS" / "Total" / "A" / "[" / etc.
-        public string Label = null;  // optional display override; null = auto from Token
-        public float WidthMul = 1f;  // relative width within its row (default 1.0)
-        // Per-key label size override in pt. 0 = use the preset's Label size.
-        public int LabelSize = 0;
-    }
-
-    public class KeyViewerRow
-    {
-        public List<KeyViewerCell> Cells = new List<KeyViewerCell>();
-        public float Height = 60f;
-        public KvColor RainColor = null;
-        // Set once the user picks a rain color for this row. Accent-as-theme leaves those
-        // rows alone; without the flag it can't tell a chosen color from the factory blue.
-        public bool RainColorCustom = false;
-        /* Per-row rain width in px. 0 = derive from the preset's Width step by row depth,
-           which is what shipped — and why Width step could never narrow the TOP row (depth 0).
-           Set it per row to control the first row, or any row, independently. */
-        public float RainWidth = 0f;
-        public bool ShowRain = true;
-
-        public void EnsureDefaults()
-        {
-            if (Cells == null) Cells = new List<KeyViewerCell>();
-            foreach (var c in Cells) if (c.WidthMul <= 0f) c.WidthMul = 1f;
-        }
-    }
-
-    public class KeyViewerPreset
-    {
-        public string Name              = "Preset";
-        public bool   PersistCounts     = true;
-        public List<KeyViewerRow> Rows  = null;
-        public float  KeyWidth          = 60f;
-        public int    Radius            = 8;
-        public float  BorderWidth       = 0f;
-        public KvColor BorderIdle       = null;
-        public KvColor BorderHeld       = null;
-        public float  Gap               = 4f;
-        public float  X                 = 0.01f;
-        public float  Y                 = 0.01f;
-        public float  Scale             = 1.0f;
-        public float  RainDistance      = 300f;
-        public float  RainTrackLength    = 390f;
-        public float  RainSpeed         = 500f;
-        public float  RainWidthStep     = 14f;
-        public float  RainShadowSize    = 0f;
-        public float  RainGlowSize      = 0f;
-        public int    RainRadius        = 0;
-        public KvColor RainShadowColor  = null;
-        // Multiplies the column color, so white = glow in the key's own color.
-        public KvColor RainGlowColor    = null;
-        public KvColor BgIdle           = null;
-        public KvColor BgHeld           = null;
-        public KvColor TxtIdle          = null;
-        public KvColor TxtHeld          = null;
-        public int     LabelSize        = 16;
-        public bool    ShowLabel        = true;
-        public KvColor CountIdle        = null;
-        public KvColor CountHeld        = null;
-        public int     CountSize        = 13;
-        public bool    ShowCount        = true;
-        public bool    ShowBackground   = true;
-        public bool    ShowBorder       = true;
-        public bool    ShowRain         = true;
-
-        /* Effective cell colors. Turning the Background / Border cards off clears their
-           layer instead of touching the picked colors, so flipping back restores them —
-           and both the initial build and the per-press repaint route through here, so a
-           disabled layer can't come back on the next keypress. */
-        public UnityEngine.Color CellBg(bool held)
-            => ShowBackground ? (held ? BgHeld : BgIdle).ToColor() : UnityEngine.Color.clear;
-        public UnityEngine.Color CellBorder(bool held)
-            => ShowBorder ? (held ? BorderHeld : BorderIdle).ToColor() : UnityEngine.Color.clear;
-        public float CellBorderWidth => ShowBorder ? BorderWidth : 0f;
-
-        // Ghost keys: keys whose press only spawns rain (no key cell, no count, no tile-hit).
-        // Indexed against the top row's non-stat cells. Token "None" or empty = unassigned slot.
-        public bool         GhostKeysEnabled = false;
-        public List<string> GhostKeys        = null;
-        public KvColor      GhostRainColor   = null;
-
-        public void EnsureDefaults()
-        {
-            if (BgIdle    == null) BgIdle    = new KvColor { R = 0f,   G = 0f,   B = 0f,   A = 0.70f };
-            if (BgHeld    == null) BgHeld    = new KvColor { R = 1f,   G = 1f,   B = 1f,   A = 1f };
-            if (TxtIdle   == null) TxtIdle   = new KvColor { R = 1f,   G = 1f,   B = 1f,   A = 1f };
-            if (TxtHeld   == null) TxtHeld   = new KvColor { R = 0f,   G = 0f,   B = 0f,   A = 1f };
-            if (CountIdle == null) CountIdle = new KvColor { R = 0.7f, G = 0.7f, B = 0.7f, A = 1f };
-            if (CountHeld == null) CountHeld = new KvColor { R = 0f,   G = 0f,   B = 0f,   A = 1f };
-            if (RainShadowColor == null) RainShadowColor = new KvColor { R = 0f, G = 0f, B = 0f, A = 0.05f };
-            if (RainGlowColor   == null) RainGlowColor   = new KvColor { R = 1f, G = 1f, B = 1f, A = 0.5f };
-            if (BorderIdle      == null) BorderIdle      = new KvColor { R = 1f, G = 1f, B = 1f, A = 1f };
-            if (BorderHeld      == null) BorderHeld      = new KvColor { R = 1f, G = 1f, B = 1f, A = 1f };
-            if (Rows != null) foreach (var r in Rows) r?.EnsureDefaults();
-        }
     }
 
     // Per-element font-weight override for one of the game's own HUD elements
@@ -783,23 +677,12 @@ namespace Topaz
                 KpsGradient = MakeBpmDefault();
             if (KvHandPresets == null || KvHandPresets.Count == 0)
             {
-                KvHandPresets = new List<KeyViewerPreset>
-                {
-                    Make10kHandPreset(),
-                    Make12kHandPreset(),
-                    Make16kHandPreset(),
-                };
+                KvHandPresets = KvFactoryPresets.Hand();
                 KvActiveHand = 1;
             }
             if (KvFootPresets == null || KvFootPresets.Count == 0)
             {
-                KvFootPresets = new List<KeyViewerPreset>
-                {
-                    Make2kFootPreset(),
-                    Make4kFootPreset(),
-                    Make8kFootPreset(),
-                    Make16kFootPreset(),
-                };
+                KvFootPresets = KvFactoryPresets.Foot();
                 KvActiveFoot = 0;
             }
             foreach (var p in KvHandPresets) p.EnsureDefaults();
@@ -883,91 +766,6 @@ namespace Topaz
             new GameUiTextWeight { Key = "autoplay",     Weight = "Light" },
             new GameUiTextWeight { Key = "judgement",    Weight = "Light" },
             new GameUiTextWeight { Key = "levelname",    Weight = "Medium" },
-        };
-
-        // Shorthand builder for default-preset rows. Tokens are space-separated; append `:Label` to
-        // override the displayed text (e.g. `Backspace:Back`).
-        private static KeyViewerRow Row(string tokens, float height, KvColor rain = null)
-        {
-            var cells = new List<KeyViewerCell>();
-            foreach (var raw in tokens.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
-            {
-                string tok = raw;
-                string lbl = null;
-                int c = raw.IndexOf(':');
-                if (c > 0 && c < raw.Length - 1) { tok = raw.Substring(0, c); lbl = raw.Substring(c + 1); }
-                cells.Add(new KeyViewerCell { Token = tok, Label = lbl });
-            }
-            return new KeyViewerRow { Cells = cells, Height = height, RainColor = rain };
-        }
-
-        private static readonly KvColor BlueRain = new KvColor { R = 0.20f, G = 0.60f, B = 1.00f, A = 1f };
-
-        private static KeyViewerPreset Make10kHandPreset() => new KeyViewerPreset
-        {
-            Name = "10k",
-            Rows = new List<KeyViewerRow>
-            {
-                Row("Tab 1 2 E P = Backspace \\", 60f),
-                Row("KPS Space ,:RAlt Total", 45f, BlueRain),
-            }
-        };
-
-        private static KeyViewerPreset Make12kHandPreset() => new KeyViewerPreset
-        {
-            Name = "12k",
-            Rows = new List<KeyViewerRow>
-            {
-                Row("Tab 1 2 E P = Backspace \\", 60f),
-                Row("KPS C Space ,:RAlt . Total", 45f, BlueRain),
-            }
-        };
-
-        private static KeyViewerPreset Make16kHandPreset() => new KeyViewerPreset
-        {
-            Name = "16k",
-            Rows = new List<KeyViewerRow>
-            {
-                Row("Tab 1 2 E P = Backspace \\", 60f),
-                Row("`:Caps LShift C Space ,:RAlt . RShift Enter", 60f, BlueRain),
-                Row("KPS Total", 35f),
-            }
-        };
-
-        private static KeyViewerPreset Make2kFootPreset() => new KeyViewerPreset
-        {
-            Name = "2k",
-            KeyWidth = 30f, Gap = 2f, X = 0.3f, Y = 0.01f,
-            LabelSize = 14, CountSize = 8, ShowCount = false,
-            Rows = new List<KeyViewerRow> { Row("F8 F3", 30f) }
-        };
-
-        private static KeyViewerPreset Make4kFootPreset() => new KeyViewerPreset
-        {
-            Name = "4k",
-            KeyWidth = 30f, Gap = 2f, X = 0.3f, Y = 0.01f,
-            LabelSize = 14, CountSize = 8, ShowCount = false,
-            Rows = new List<KeyViewerRow> { Row("F8 F7 F3 F2", 30f) }
-        };
-
-        private static KeyViewerPreset Make8kFootPreset() => new KeyViewerPreset
-        {
-            Name = "8k",
-            KeyWidth = 30f, Gap = 2f, X = 0.3f, Y = 0.01f,
-            LabelSize = 14, CountSize = 8, ShowCount = false,
-            Rows = new List<KeyViewerRow> { Row("F8 F7 F6 F5 F4 F3 F2 F1", 30f) }
-        };
-
-        private static KeyViewerPreset Make16kFootPreset() => new KeyViewerPreset
-        {
-            Name = "16k",
-            KeyWidth = 30f, Gap = 2f, X = 0.3f, Y = 0.01f,
-            LabelSize = 14, CountSize = 8, ShowCount = false,
-            Rows = new List<KeyViewerRow>
-            {
-                Row("F8 F7 F6 F5 F4 F3 F2 F1", 30f),
-                Row("0 9 8 7 6 5 4 3", 30f),
-            }
         };
 
         private static ColorGradient MakeProgressDefault() => new ColorGradient
