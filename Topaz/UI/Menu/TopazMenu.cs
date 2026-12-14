@@ -126,6 +126,7 @@ namespace Topaz.UI.Menu
             public override bool KeepEscape => TopazKv.Game.KeyCaptureService.Active;
             public override Facet.Bind<bool> Master => Facet.Bind.To(() => S.ModEnabled, MainClass.SetMasterEnabled);
             public override string MasterLabel => "Mod enabled";
+            public override bool HubCentred => true;
             public override string HotkeyText => "Alt+T";
             public override bool CanEditLayout => true;
             public override void OpenLayoutEditor() => LocationEditor.Open();
