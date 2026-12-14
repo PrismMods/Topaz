@@ -88,11 +88,16 @@ namespace Topaz.UI.Menu
                 // The uGUI help popups break their lines by hand; this menu wraps them.
                 o.Translate = s => Loc.T(s).Replace('\n', ' ');
                 o.Language = () => Loc.Current == SystemLanguage.Korean ? "ko" : "en";
-                o.Read = k => Window.Read != null ? Window.Read("topaz." + k) : null;
-                o.Write = (k, v) => { if (Window.Write != null) Window.Write("topaz." + k, v); };
+                /* Where a window was dragged lasts the run (Facet keeps it in memory), not past it: each
+                   game start opens the menu centred. Here, not in the store: whichever mod wired
+                   Window.Read last serves every mod's windows. */
+                o.Read = k => Window.Read != null && !Geometry(k) ? Window.Read("topaz." + k) : null;
+                o.Write = (k, v) => { if (Window.Write != null && !Geometry(k)) Window.Write("topaz." + k, v); };
                 o.SansFonts = Fonts();
                 o.LabelIds = true;
             });
+
+            private static bool Geometry(string k) => k.StartsWith("window.", StringComparison.Ordinal);
 
             private List<SuiteCategory> _categories;
             private Background? _crystal;
