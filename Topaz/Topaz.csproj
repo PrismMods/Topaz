@@ -13,13 +13,28 @@
         <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
         <!-- Properties/AssemblyInfo.cs carries the assembly attributes. -->
         <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-        <AdofaiManaged>/Users/preluminance/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice/ADanceOfFireAndIce.app/Contents/Resources/Data/Managed</AdofaiManaged>
-        <!-- MelonLoader + UMMCompat install: HarmonyX ships under MelonLoader/, the UMM
-             shim under UserLibs/ (this is a Mono v4.8 game, so the net472 Harmony). -->
-        <GameRoot>/Users/preluminance/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice</GameRoot>
+        <AdofaiRoot Condition=" '$(AdofaiRoot)' == '' ">$(ADOFAI_ROOT)</AdofaiRoot>
+        <AdofaiRoot Condition=" '$(AdofaiRoot)' == '' AND Exists('$(HOME)/.local/share/Steam/steamapps/common/A Dance of Fire and Ice') ">$(HOME)/.local/share/Steam/steamapps/common/A Dance of Fire and Ice</AdofaiRoot>
+        <AdofaiRoot Condition=" '$(AdofaiRoot)' == '' AND Exists('$(HOME)/.steam/steam/steamapps/common/A Dance of Fire and Ice') ">$(HOME)/.steam/steam/steamapps/common/A Dance of Fire and Ice</AdofaiRoot>
+        <AdofaiRoot Condition=" '$(AdofaiRoot)' == '' ">$(HOME)/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice</AdofaiRoot>
+        <GameRoot>$(AdofaiRoot)</GameRoot>
+        <!-- Two directory layouts ship in the wild: the game as a .app bundle, and a plain
+             <exe>_Data folder beside the executable. A Steam update can move an install from one
+             to the other, which presents as every game type suddenly being missing. Prefer
+             whichever actually has Assembly-CSharp.dll. -->
+        <AdofaiManaged Condition=" Exists('$(AdofaiRoot)/ADanceOfFireAndIce_Data/Managed/Assembly-CSharp.dll') ">$(AdofaiRoot)/ADanceOfFireAndIce_Data/Managed</AdofaiManaged>
+        <AdofaiManaged Condition=" '$(AdofaiManaged)' == '' ">$(AdofaiRoot)/ADanceOfFireAndIce.app/Contents/Resources/Data/Managed</AdofaiManaged>
+        <!-- Celestine, MelonLoader with UMMCompat, or native Unity Mod Manager. -->
+        <HarmonyDll Condition=" '$(HarmonyDll)' == '' AND Exists('$(GameRoot)/celestine/0Harmony.dll') ">$(GameRoot)/celestine/0Harmony.dll</HarmonyDll>
+        <UmmDll Condition=" '$(UmmDll)' == '' AND Exists('$(GameRoot)/celestine/UnityModManager.dll') ">$(GameRoot)/celestine/UnityModManager.dll</UmmDll>
+        <HarmonyDll Condition=" '$(HarmonyDll)' == '' AND Exists('$(GameRoot)/MelonLoader/net472/0Harmony.dll') ">$(GameRoot)/MelonLoader/net472/0Harmony.dll</HarmonyDll>
+        <HarmonyDll Condition=" '$(HarmonyDll)' == '' ">$(AdofaiManaged)/UnityModManager/0Harmony.dll</HarmonyDll>
+        <UmmDll Condition=" '$(UmmDll)' == '' AND Exists('$(GameRoot)/UserLibs/UnityModManager.dll') ">$(GameRoot)/UserLibs/UnityModManager.dll</UmmDll>
+        <UmmDll Condition=" '$(UmmDll)' == '' AND Exists('$(AdofaiRoot)/ADanceOfFireAndIce_Data/Managed/UnityModManager/UnityModManager.dll') ">$(AdofaiRoot)/ADanceOfFireAndIce_Data/Managed/UnityModManager/UnityModManager.dll</UmmDll>
+        <UmmDll Condition=" '$(UmmDll)' == '' ">$(AdofaiManaged)/UnityModManager/UnityModManager.dll</UmmDll>
     </PropertyGroup>
     <ItemGroup>
-        <Reference Include="0Harmony"><HintPath>$(GameRoot)/MelonLoader/net472/0Harmony.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="0Harmony"><HintPath>$(HarmonyDll)</HintPath><Private>False</Private></Reference>
         <Reference Include="Assembly-CSharp"><HintPath>$(AdofaiManaged)/Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(AdofaiManaged)/Assembly-CSharp-firstpass.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="DOTween"><HintPath>$(AdofaiManaged)/DOTween.dll</HintPath><Private>False</Private></Reference>
@@ -58,7 +73,7 @@
         <Reference Include="UnityEngine.UIModule"><HintPath>$(AdofaiManaged)/UnityEngine.UIModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.UnityWebRequestModule"><HintPath>$(AdofaiManaged)/UnityEngine.UnityWebRequestModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(AdofaiManaged)/UnityEngine.JSONSerializeModule.dll</HintPath><Private>False</Private></Reference>
-        <Reference Include="UnityModManager"><HintPath>$(GameRoot)/UserLibs/UnityModManager.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="UnityModManager"><HintPath>$(UmmDll)</HintPath><Private>False</Private></Reference>
     </ItemGroup>
     <!-- Quartz's key viewer runtime, mirrored by tools/mirror-quartz-kv.py. -->
     <ItemGroup>
