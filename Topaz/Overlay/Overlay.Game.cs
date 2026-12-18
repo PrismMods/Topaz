@@ -142,8 +142,8 @@ namespace Topaz
             /* Levels spawn HUD texts after scene loads, so catch them here too. Retries and
                checkpoint revives re-stamp only HUD fonts (rewind re-localization), so the
                full scene scan (a per-attempt hitch on large maps) is first-entry only. */
-            if (isRestart || fromCheckpoint) GameFontApplier.ReapplyHud();
-            else GameFontApplier.Reapply();
+            if (_sweepGate.NeedsFull(key, isRestart, fromCheckpoint)) GameFontApplier.Reapply();
+            else GameFontApplier.ReapplyHud();
             GameUiLayout.Reapply();
         }
 
