@@ -1,7 +1,17 @@
 #!/bin/bash
 set -e
 
-MODS_DIR="$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice/UMMMods/Topaz"
+GAME_DIR="${ADOFAI_ROOT:-$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice}"
+# Two loader layouts: MelonLoader + UMMCompat reads UMMMods/, native UMM and Celestine read Mods/.
+# Prefer the one that holds mods (a folder with an Info.json; a stray temp/ is not one), as
+# Sapphire's deploy.sh does: a stale UMMMods/ once took installs the game never loaded.
+UMM_N=0; [ -d "$GAME_DIR/UMMMods" ] && UMM_N=$(find "$GAME_DIR/UMMMods" -mindepth 2 -maxdepth 2 -name Info.json | wc -l)
+MODS_N=0; [ -d "$GAME_DIR/Mods" ]    && MODS_N=$(find "$GAME_DIR/Mods"    -mindepth 2 -maxdepth 2 -name Info.json | wc -l)
+if [ "$UMM_N" -gt 0 ]; then MODS_DIR="$GAME_DIR/UMMMods/Topaz"
+elif [ "$MODS_N" -gt 0 ] || [ -d "$GAME_DIR/Mods" ]; then MODS_DIR="$GAME_DIR/Mods/Topaz"
+elif [ -d "$GAME_DIR/UMMMods" ]; then MODS_DIR="$GAME_DIR/UMMMods/Topaz"
+else echo "ERROR: no UMMMods/ or Mods/ under $GAME_DIR (set ADOFAI_ROOT?)" >&2; exit 1
+fi
 
 # Compile-time reference only — the copy the game runs is installed by PrismBootstrap. Fetched
 # rather than committed so the checked-in tree never disagrees with the published release.
