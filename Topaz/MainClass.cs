@@ -10,6 +10,8 @@ using UnityModManagerNet;
 
 namespace Topaz
 {
+    // Both UMM and Celestine reload only a mod that carries this (the menu's Reload Topaz button).
+    [EnableReloading]
     public static class MainClass
     {
         public static bool IsEnabled { get; private set; }
@@ -95,6 +97,7 @@ namespace Topaz
         }
 
         private static UnityModManager.ModEntry _modEntry;
+        internal static UnityModManager.ModEntry Entry => _modEntry;
 
         private static void StartMod(UnityModManager.ModEntry modEntry)
         {

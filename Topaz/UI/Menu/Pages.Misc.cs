@@ -154,6 +154,13 @@ namespace Topaz.UI.Menu
 
             c = Card(p, "Debug");
             Button(c, "View log", PrismBridge.ToggleDebug);
+            // A real reload from the DLL on disk, unlike Force reload below (a font rescan).
+            C.Action(c, "Reload Topaz", "Reload", () =>
+            {
+                _reloadNote = ModReload.Request(MainClass.Entry);
+                if (_reloadNote == null) TopazMenu.Hide();
+            }, o => o.Tooltip = "Loads Topaz again from its files, so a new version runs without restarting the game.");
+            C.Live(c, () => _reloadNote ?? "", q => { if (!string.IsNullOrEmpty(_reloadNote)) Note(q, _reloadNote); });
             var dev = Group(c, "Debug mode", Bind(() => S.DebugMode, v => S.DebugMode = v));
             Button(dev, "Force reload", MainClass.RequestForceReload, "Reload");
             C.Text(dev, "Filter", Facet.Bind.To(() => GameProbe.Filter, v => { GameProbe.Filter = v ?? ""; if (GameFontApplier.DiagEnabled) TraceFilter(); }));
@@ -166,6 +173,8 @@ namespace Topaz.UI.Menu
         }
 
         private static string _component = "";
+        // Why the last Reload Topaz press didn't reload; null after one that did.
+        private static string _reloadNote;
 
         private static void TraceFilter()
             => GameFontApplier.DiagFilter = string.IsNullOrEmpty(GameProbe.Filter) ? null : new[] { GameProbe.Filter };

@@ -53,6 +53,13 @@ namespace Topaz.UI.Menu
             _shell.Nav?.Refresh();
         }
 
+        // Closes whichever is up, before a reload tears both down.
+        internal static void Hide()
+        {
+            if (_hub != null && _hub.Visible) _hub.Hide();
+            if (_shell != null && _shell.Visible) _shell.Hide();
+        }
+
         internal static void Dispose()
         {
             if (_hub != null) { _hub.Dispose(); _hub = null; }
