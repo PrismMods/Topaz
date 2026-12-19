@@ -2,7 +2,7 @@
   "Id": "Topaz",
   "DisplayName": "Topaz",
   "Author": "PrismMods",
-  "Version": "1.4.0",
+  "Version": "1.4.1",
   "ManagerVersion": "0.32.4.0",
   "AssemblyName": "Topaz.dll",
   "EntryMethod": "Topaz.Startup.Load",
