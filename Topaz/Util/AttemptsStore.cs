@@ -35,12 +35,13 @@ namespace Topaz
             return _data.TryGetValue(key, out int v) ? v : 0;
         }
 
-        public static void Set(string key, int value)
+        // save: false when another write follows at once.
+        public static void Set(string key, int value, bool save = true)
         {
             if (key == null) return;
             EnsureLoaded();
             _data[key] = value;
-            Save();
+            if (save) Save();
         }
 
         public static int GetFull(string key)
@@ -111,7 +112,10 @@ namespace Topaz
                 var lines = new List<string>();
                 foreach (var kv in _data)
                     lines.Add(kv.Key + "=" + kv.Value);
-                File.WriteAllLines(FilePath, lines.ToArray());
+                // Whole file, then swap: a crash mid-write must not cost every level's counts.
+                string path = FilePath, tmp = path + ".tmp";
+                File.WriteAllLines(tmp, lines.ToArray());
+                if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
                 _saveFailed = false;
             }
             catch (System.Exception e)

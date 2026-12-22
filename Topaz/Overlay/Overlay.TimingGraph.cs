@@ -160,7 +160,9 @@ namespace Topaz
             bool show = _editMode || GraphPreview
                 || (s.ShowTimingGraph && s.ShowOverlay && inLevel
                     && !s.ActiveHideAllUI && !Settings.EditorSuppressed);
-            if (_graphCanvas.activeSelf != show) _graphCanvas.SetActive(show);
+            if (_graphCanvas.activeSelf == show) return;
+            _graphCanvas.SetActive(show);
+            RedrawTimingGraph();
         }
 
         // ponytail: full rebucket every hit, O(hits) each — ~15k float ops at 5k tiles, well
@@ -168,7 +170,7 @@ namespace Topaz
         // and only rebucket when the auto range actually changes.
         private void RedrawTimingGraph()
         {
-            if (_graphBars == null) return;
+            if (_graphBars == null || !_graphCanvas.activeSelf) return;   // redrawn when next shown
             var s = MainClass.Settings;
             int n = Offsets.Count;
 

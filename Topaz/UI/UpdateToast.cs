@@ -20,6 +20,8 @@ namespace Topaz.UI
     {
         private static Toast _toast;
         private static bool _restartOffered;
+        private static ToastContent _content;
+        private static (UpdateChecker.State, string, string, UnityEngine.SystemLanguage) _contentFor;
 
         internal static void Tick()
         {
@@ -42,7 +44,9 @@ namespace Topaz.UI
                 _restartOffered = true;
                 PrismBridge.PromptRestart("Topaz");
             }
-            _toast.Set(Current());
+            var now = (UpdateChecker.Status, UpdateChecker.LatestTag, UpdateChecker.StatusMessage, Loc.Current);
+            if (!now.Equals(_contentFor)) { _contentFor = now; _content = Current(); }
+            _toast.Set(_content);
             _toast.Tick();
         }
 

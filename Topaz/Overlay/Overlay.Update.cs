@@ -343,7 +343,7 @@ namespace Topaz
            bar agree. */
         private void RefreshHitError()
         {
-            if (hitErrorValue == null) return;
+            if (hitErrorValue == null || !(MainClass.Settings.ShowHitError || _editMode)) return;
             if (!Offsets.HasLast)
             {
                 hitErrorValue.text = "--";
@@ -355,7 +355,7 @@ namespace Topaz
             hitErrorValue.color = Offsets.ColorAt(ms);
         }
 
-        public void UpdateDisplay(float percentAcc, float percentXAcc, HitMargin margin)
+        public void UpdateDisplay(HitMargin margin)
         {
             var s = MainClass.Settings;
 
@@ -371,7 +371,7 @@ namespace Topaz
                    stutter a rhythm game. The raw int matters as much as the name: the enum
                    renumbers between game builds, and a stale number looks exactly like a
                    logic bug from the outside. */
-                TopazLog.Debug($"[combo] BREAK on {margin}({(int)margin}) "
+                if (_combo > 0) TopazLog.Debug($"[combo] BREAK on {margin}({(int)margin}) "
                     + $"perfect={Margins.IsPerfect(margin)} band=[{string.Join(",", Array.ConvertAll(Margins.PerfectBand, x => (int)x))}]"
                     + $" was={_combo}");
                 _combo = 0;

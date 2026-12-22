@@ -50,12 +50,12 @@ namespace Topaz
             private static System.Reflection.MethodBase TargetMethod()
                 => AccessTools.Method(GameCompat.TrackerType, "AddHit", new[] { typeof(HitMargin) });
 
-            public static void Postfix(object __instance, HitMargin hit)
+            public static void Postfix(HitMargin hit)
             {
                 var overlay = Overlay.Instance;
                 if (overlay == null) return;
                 overlay.EnsureLevelStarted(fromHit: true);
-                overlay.UpdateDisplay(GameCompat.PercentAcc(__instance), GameCompat.PercentXAcc(__instance), hit);
+                overlay.UpdateDisplay(hit);
             }
         }
 
@@ -430,8 +430,6 @@ namespace Topaz
         {
             public static bool Prefix(scrHitTextMesh __instance, ref Vector3 position)
             {
-                // Pooled popups dodge the scene-change sweep, so repaint on spawn.
-                GameFontApplier.ApplyTo(__instance.gameObject);
                 if (MainClass.Settings.ActiveHideAllUI)
                 {
                     position = new Vector3(100000f, 100000f, 100000f);
@@ -439,6 +437,8 @@ namespace Topaz
                 }
                 if (MainClass.Settings.ShouldHideJudgement(__instance.hitMargin))
                     return false;
+                // Pooled popups dodge the scene-change sweep, so repaint on spawn.
+                GameFontApplier.ApplyTo(__instance.gameObject);
                 return true;
             }
         }

@@ -19,13 +19,13 @@ namespace Topaz
     {
         private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic
             | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
-        private static readonly Dictionary<string, MemberInfo> _mem = new Dictionary<string, MemberInfo>();
+        private static readonly Dictionary<(Type, string), MemberInfo> _mem = new Dictionary<(Type, string), MemberInfo>();
 
         // Plain reflection, not AccessTools: MelonLoader logs a warning for every AccessTools miss,
         // and these run every frame on the build that lacks the member.
         private static MemberInfo Mem(Type t, string name)
         {
-            string k = t.FullName + "." + name;
+            var k = (t, name);
             MemberInfo m;
             if (_mem.TryGetValue(k, out m)) return m;
             try { m = t.GetProperty(name, Any); } catch (AmbiguousMatchException) { m = null; }

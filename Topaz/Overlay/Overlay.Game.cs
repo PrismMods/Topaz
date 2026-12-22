@@ -152,7 +152,7 @@ namespace Topaz
         private void Count(bool fromCheckpoint)
         {
             _attempts++;
-            AttemptsStore.Set(_currentLevelKey, _attempts);
+            AttemptsStore.Set(_currentLevelKey, _attempts, save: fromCheckpoint);
             if (!fromCheckpoint)
             {
                 _fullAttempts++;
