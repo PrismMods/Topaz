@@ -49,7 +49,8 @@ namespace Topaz
             _asyncDown.Clear();
             _asyncUp.Clear();
             KeyLimiter.CollectStateKeys(KeyLimiter.StateWentDown, _asyncDown);
-            KeyLimiter.CollectStateKeys(KeyLimiter.StateWentUp, _asyncUp);
+            // The game never asks for this state, so the scan is ours alone; an "up" only matters to a held key.
+            if (_heldKeys.Count > 0) KeyLimiter.CollectStateKeys(KeyLimiter.StateWentUp, _asyncUp);
 
             foreach (var key in _keys)
             {
@@ -175,10 +176,9 @@ namespace Topaz
                         col.BotY += speed * dt;
                         if (col.BotY >= fadeEnd)
                         {
-                            Destroy(col.BodyRt.gameObject);
-                            if (col.TipRt != null) Destroy(col.TipRt.gameObject);
-                            DestroyHalo(col.Shadow);
-                            DestroyHalo(col.Glow);
+                            SpareRain(col.BodyRt, col.TipRt);
+                            if (col.Shadow != null) SpareRain(col.Shadow.BodyRt, col.Shadow.TipRt);
+                            if (col.Glow != null) SpareRain(col.Glow.BodyRt, col.Glow.TipRt);
                             _rainColumns.RemoveAt(i);
                             continue;
                         }
@@ -282,36 +282,10 @@ namespace Topaz
             var glow = SpawnHalo(haloLayer, "RainGlow", x, startY, w, radius,
                 preset != null ? preset.RainGlowSize : 0f, glowColor, glow: true);
 
-            var bodyGo = new GameObject("RainBody");
-            bodyGo.transform.SetParent(layer, false);
-            var bodyRt = bodyGo.AddComponent<RectTransform>();
-            bodyRt.anchorMin = bodyRt.anchorMax = new Vector2(0.5f, 0.5f);
-            bodyRt.pivot     = new Vector2(0.5f, 0f);
-            bodyRt.anchoredPosition = new Vector2(x, startY);
-            bodyRt.sizeDelta        = new Vector2(w, 0f);
-            var bodyImg = bodyGo.AddComponent<Image>();
-            bodyImg.color = color;
-            if (radius > 0)
-            {
-                bodyImg.sprite = GetRainSprite(radius, roundBottom: true, roundTop: true);
-                bodyImg.type   = Image.Type.Sliced;
-            }
-
-            var tipGo = new GameObject("RainTip");
-            tipGo.transform.SetParent(layer, false);
-            var tipRt = tipGo.AddComponent<RectTransform>();
-            tipRt.anchorMin = tipRt.anchorMax = new Vector2(0.5f, 0.5f);
-            tipRt.pivot     = new Vector2(0.5f, 0f);
-            tipRt.anchoredPosition = new Vector2(x, startY);
-            tipRt.sizeDelta        = new Vector2(w, 0f);
-            var tipImg = tipGo.AddComponent<Image>();
-            tipImg.color = color;
-            if (radius > 0)
-            {
-                tipImg.sprite = GetRainSprite(radius, roundBottom: false, roundTop: true);
-                tipImg.type   = Image.Type.Sliced;
-            }
-            var tipFade = tipGo.AddComponent<VerticalFade>();
+            var bodyRt = RainPiece(layer, "RainBody", x, startY, w, color,
+                radius > 0 ? GetRainSprite(radius, roundBottom: true, roundTop: true) : null, false, out var bodyImg, out _);
+            var tipRt = RainPiece(layer, "RainTip", x, startY, w, color,
+                radius > 0 ? GetRainSprite(radius, roundBottom: false, roundTop: true) : null, true, out var tipImg, out var tipFade);
 
             _rainColumns.Add(new RainColumn
             {
@@ -393,11 +367,43 @@ namespace Topaz
             h.TipImg.color = h.Color;
         }
 
-        private void DestroyHalo(Halo h)
+        /* Rain pieces that ran off the track, waiting for the next press: a press is the worst moment
+           to create objects, and destroying them again feeds the garbage collector during play. */
+        private readonly Stack<RectTransform> _spareRain = new Stack<RectTransform>();
+        private readonly Stack<RectTransform> _spareFadedRain = new Stack<RectTransform>();
+
+        private void SpareRain(RectTransform body, RectTransform tip)
         {
-            if (h == null) return;
-            if (h.BodyRt != null) Destroy(h.BodyRt.gameObject);
-            if (h.TipRt  != null) Destroy(h.TipRt.gameObject);
+            if (body != null) { body.gameObject.SetActive(false); _spareRain.Push(body); }
+            if (tip  != null) { tip.gameObject.SetActive(false);  _spareFadedRain.Push(tip); }
+        }
+
+        // A zero-height piece standing at (x, y) of a layer, in front of what is already there.
+        private RectTransform RainPiece(Transform layer, string name, float x, float y, float width, Color color,
+            Sprite sprite, bool faded, out Image img, out VerticalFade fade)
+        {
+            var spare = faded ? _spareFadedRain : _spareRain;
+            var rt = spare.Count > 0 ? spare.Pop() : null;
+            if (rt == null)
+            {
+                var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+                if (faded) go.AddComponent<VerticalFade>();
+                rt = (RectTransform)go.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+            }
+            rt.SetParent(layer, false);
+            rt.SetAsLastSibling();
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(width, 0f);
+            img = rt.GetComponent<Image>();
+            img.sprite = sprite;
+            img.type = sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+            img.color = color;
+            fade = null;
+            if (faded) { fade = rt.GetComponent<VerticalFade>(); fade.Set(1f, 1f); }
+            rt.gameObject.SetActive(true);
+            return rt;
         }
 
         // One halo layer (shadow or glow) for a column. Null when its size is 0 = disabled.
@@ -407,30 +413,10 @@ namespace Topaz
             int sizeInt = Mathf.Max(0, Mathf.RoundToInt(size));
             if (sizeInt <= 0 || layer == null) return null;
 
-            var bodyGo = new GameObject(name + "Body");
-            bodyGo.transform.SetParent(layer, false);
-            var bodyRt = bodyGo.AddComponent<RectTransform>();
-            bodyRt.anchorMin = bodyRt.anchorMax = new Vector2(0.5f, 0.5f);
-            bodyRt.pivot     = new Vector2(0.5f, 0f);
-            bodyRt.anchoredPosition = new Vector2(x, startY);
-            bodyRt.sizeDelta        = new Vector2(w + sizeInt * 2f, 0f);
-            var bodyImg = bodyGo.AddComponent<Image>();
-            bodyImg.sprite = GetHaloBodySprite(sizeInt, radius, softBottom: true, softTop: true, glow: glow);
-            bodyImg.type   = Image.Type.Sliced;
-            bodyImg.color  = color;
-
-            var tipGo = new GameObject(name + "Tip");
-            tipGo.transform.SetParent(layer, false);
-            var tipRt = tipGo.AddComponent<RectTransform>();
-            tipRt.anchorMin = tipRt.anchorMax = new Vector2(0.5f, 0.5f);
-            tipRt.pivot     = new Vector2(0.5f, 0f);
-            tipRt.anchoredPosition = new Vector2(x, startY);
-            tipRt.sizeDelta        = new Vector2(w + sizeInt * 2f, 0f);
-            var tipImg = tipGo.AddComponent<Image>();
-            tipImg.sprite = GetHaloBodySprite(sizeInt, radius, softBottom: false, softTop: true, glow: glow);
-            tipImg.type   = Image.Type.Sliced;
-            tipImg.color  = color;
-            var tipFade = tipGo.AddComponent<VerticalFade>();
+            var bodyRt = RainPiece(layer, name + "Body", x, startY, w + sizeInt * 2f, color,
+                GetHaloBodySprite(sizeInt, radius, softBottom: true, softTop: true, glow: glow), false, out var bodyImg, out _);
+            var tipRt = RainPiece(layer, name + "Tip", x, startY, w + sizeInt * 2f, color,
+                GetHaloBodySprite(sizeInt, radius, softBottom: false, softTop: true, glow: glow), true, out var tipImg, out var tipFade);
 
             return new Halo
             {

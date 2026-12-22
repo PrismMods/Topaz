@@ -280,7 +280,8 @@ namespace Topaz
         {
             _settings = settings;
             ClearLayout();
-            BuildLayout();
+            // Switched off: no cells, so nothing is polled or counted, as after a restart.
+            if (settings.ShowKeyViewer) BuildLayout();
             UpdateCanvasVisibility();
         }
 
@@ -429,14 +430,9 @@ namespace Topaz
 
         private void ClearLayout()
         {
-            foreach (var col in _rainColumns)
-            {
-                if (col.BodyRt != null) Destroy(col.BodyRt.gameObject);
-                if (col.TipRt  != null) Destroy(col.TipRt.gameObject);
-                DestroyHalo(col.Shadow);
-                DestroyHalo(col.Glow);
-            }
-            _rainColumns.Clear();
+            _rainColumns.Clear();   // the pieces themselves, spare ones too, go with the panels
+            _spareRain.Clear();
+            _spareFadedRain.Clear();
             _rainColors.Clear();
             _rainEnabled.Clear();
             _lowerRowRainKeys.Clear();
