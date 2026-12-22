@@ -30,6 +30,19 @@ public static class Program
             Assert.Equal(false, g.NeedsFull("B", isRestart: true, fromCheckpoint: false));
             Assert.Equal(false, g.NeedsFull("B", isRestart: false, fromCheckpoint: false));
         }),
+        ("Old judgement settings carry over to the game's presets and scale steps", () =>
+        {
+            Assert.Equal(0, GameJudgements.PresetFor(false, false, true, true, true));   // every preset hides XPerfects
+            Assert.Equal(1, GameJudgements.PresetFor(false, true, false, false, false));
+            Assert.Equal(2, GameJudgements.PresetFor(false, true, true, false, true));
+            Assert.Equal(3, GameJudgements.PresetFor(false, true, true, true, false));
+            Assert.Equal(4, GameJudgements.PresetFor(false, true, true, true, true));
+            Assert.Equal(5, GameJudgements.PresetFor(true, false, false, false, false));
+            Assert.Equal(0, GameJudgements.ScaleSteps(0.3f));
+            Assert.Equal(2, GameJudgements.ScaleSteps(1f));
+            Assert.Equal(5, GameJudgements.ScaleSteps(1.8f));
+            Assert.Equal(14, GameJudgements.ScaleSteps(9f));
+        }),
     };
 
     public static int Main()

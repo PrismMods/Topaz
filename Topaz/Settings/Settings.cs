@@ -367,6 +367,7 @@ namespace Topaz
         public bool HideJudgementsELPerfect = false;  // EarlyPerfect, LatePerfect
         public bool HideJudgementsEarlyLate = false;  // VeryEarly, VeryLate
         public bool HideJudgementsMiss = false;       // TooEarly, TooLate
+        public bool JudgementsMovedToGame = false;    // set once GameJudgements.Migrate has run (3.4.0+)
         public bool HideJudgementsDeath = false;      // FailMiss, FailOverload, Multipress, OverPress
         // Legacy single toggle (pre-judgement-categories). Migrated in EnsureDefaults
         // into HideJudgementsPerfect, then cleared. Kept so old Settings.xml deserializes.
@@ -412,7 +413,7 @@ namespace Topaz
         public bool ShouldHideJudgement(HitMargin m)
         {
             if (!HideUiEnabled || !HideJudgementsEnabled) return false;
-            if (HideJudgementsAll) return true;
+            if (HideJudgementsAll && !GameJudgements.BuiltIn) return true;   // there it is one of the game's presets
             // if/else, not switch: Margins values are resolved at runtime (see Margins) and
             // a case label needs a compile-time constant.
             if (Margins.SplitPerfect && m == Margins.XPerfect)          return HideJudgementsXPerfect;

@@ -49,6 +49,7 @@ namespace Topaz
             FromBismuth.Run(ModPath);
             Settings = Settings.Load<Settings>(modEntry);
             Settings.EnsureDefaults();
+            GameJudgements.Migrate(Settings);
             modEntry.OnToggle = OnToggle;
             modEntry.OnGUI = OnGUI;
             modEntry.OnSaveGUI = OnSaveGUI;

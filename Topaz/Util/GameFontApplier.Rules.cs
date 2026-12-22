@@ -101,13 +101,16 @@ namespace Topaz
            name/artist (CustomLevelTile), the description's artist line (portalArtist), and the
            "신규!" badges (scrBadgeContainer; badge text is TMP, so this is checked on both the
            shadow and in-place TMP paths). Gated on the CLS scene so it's a no-op elsewhere. */
+        // By name: 2.9.5 and older have no such type, and naming it fails the whole method there.
+        private static readonly System.Type _badgeT = typeof(scnCLS).Assembly.GetType("scrBadgeContainer");
+
         private static bool IsClsNoWrap(Component c)
         {
             if (!InCls()) return false;
             try
             {
                 if (c.GetComponentInParent<CustomLevelTile>(true) != null) return true;
-                if (c.GetComponentInParent<scrBadgeContainer>(true) != null) return true;
+                if (_badgeT != null && c.GetComponentInParent(_badgeT, true) != null) return true;
                 // CLS hub portal/sign names + wave tags (WorldNameCanvas/NameText, waveTag/text):
                 // their label/sub lines ("라이브러리\n항목 22개", "추천\n클래식") wrap an extra
                 // line with the wider font.
@@ -313,7 +316,7 @@ namespace Topaz
 
         // Dedicated size multiplier for judgement popups (Game UI tab)
         private static float JudgementScale =>
-            MainClass.Settings != null ? Mathf.Clamp(MainClass.Settings.GameJudgementScale, 0.3f, 4f) : 1f;
+            MainClass.Settings != null && !GameJudgements.BuiltIn ? Mathf.Clamp(MainClass.Settings.GameJudgementScale, 0.3f, 4f) : 1f;
 
         /* "Is this a font Topaz assigned?" Recognizes the game re-stamping a
            localized font onto an already-swapped component. Covers regular, bold, and

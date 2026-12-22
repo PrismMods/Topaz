@@ -81,6 +81,9 @@ namespace Topaz.UI.Menu
 
         // ── Game UI › Hide UI ────────────────────────────────────────────
 
+        private const string GameSettingNote =
+            "This is the game's own setting. Changing it here turns on the game's Competitive Mode, which it needs.";
+
         private static void HideUi(VisualElement p)
         {
             Page(p, "Hide UI", Bind(() => S.HideUiEnabled, v => S.HideUiEnabled = v));
@@ -98,14 +101,23 @@ namespace Topaz.UI.Menu
             Toggle(c, "Beta build text", () => S.HideBetaBuild, v => S.HideBetaBuild = v);
             Toggle(c, "Autoplay controls", () => S.HideControlsTip, v => S.HideControlsTip = v);
 
-            var on = Group(Card(some, "Judgements"), "Hide judgements", Bind(() => S.HideJudgementsEnabled, v => S.HideJudgementsEnabled = v));
-            Toggle(on, "All judgements", () => S.HideJudgementsAll, v => S.HideJudgementsAll = v);
-            var each = C.When(on, () => !S.HideJudgementsAll);
-            Toggle(each, "Perfects", () => S.HideJudgementsPerfect, v => S.HideJudgementsPerfect = v);
+            c = Card(some, "Judgements");
+            if (GameJudgements.BuiltIn)
+            {
+                Pick(c, "Hide judgements", GameJudgements.PresetNames, () => GameJudgements.Hide, v => GameJudgements.Hide = v);
+                Note(c, GameSettingNote);
+            }
+            // Beside the game's preset: only the kinds it leaves showing, which it can't hide one by one.
+            VisualElement Under(VisualElement q, int preset) => GameJudgements.BuiltIn ? C.When(q, () => GameJudgements.Hide < preset) : q;
+            var on = Group(Under(c, 5), GameJudgements.BuiltIn ? "Also hide" : "Hide judgements",
+                           Bind(() => S.HideJudgementsEnabled, v => S.HideJudgementsEnabled = v));
+            if (!GameJudgements.BuiltIn) Toggle(on, "All judgements", () => S.HideJudgementsAll, v => S.HideJudgementsAll = v);
+            var each = GameJudgements.BuiltIn ? on : C.When(on, () => !S.HideJudgementsAll);
+            Toggle(Under(each, 2), "Perfects", () => S.HideJudgementsPerfect, v => S.HideJudgementsPerfect = v);
             if (Margins.SplitPerfect)
-                Toggle(each, "XPerfects", () => S.HideJudgementsXPerfect, v => S.HideJudgementsXPerfect = v);
-            Toggle(each, "E/LPerfects", () => S.HideJudgementsELPerfect, v => S.HideJudgementsELPerfect = v);
-            Toggle(each, "Early/Late", () => S.HideJudgementsEarlyLate, v => S.HideJudgementsEarlyLate = v);
+                Toggle(Under(each, 1), "XPerfects", () => S.HideJudgementsXPerfect, v => S.HideJudgementsXPerfect = v);
+            Toggle(Under(each, 3), "E/LPerfects", () => S.HideJudgementsELPerfect, v => S.HideJudgementsELPerfect = v);
+            Toggle(Under(each, 4), "Early/Late", () => S.HideJudgementsEarlyLate, v => S.HideJudgementsEarlyLate = v);
             Toggle(each, "Misses", () => S.HideJudgementsMiss, v => S.HideJudgementsMiss = v);
             Toggle(each, "Deaths", () => S.HideJudgementsDeath, v => S.HideJudgementsDeath = v);
         }
@@ -151,7 +163,13 @@ namespace Topaz.UI.Menu
             C.SubPage(c, "Judgements", b =>
             {
                 var card = Card(b, null);
-                Slider(card, "Size", 0.5f, 3f, () => S.GameJudgementScale, v => S.GameJudgementScale = v, then: GameFontApplier.RequestResize);
+                if (GameJudgements.BuiltIn)
+                {
+                    Slider(card, "Size", GameJudgements.MinScale, GameJudgements.MaxScale, () => GameJudgements.Scale,
+                           v => GameJudgements.Scale = v, step: GameJudgements.ScaleStep);
+                    Note(card, GameSettingNote);
+                }
+                else Slider(card, "Size", 0.5f, 3f, () => S.GameJudgementScale, v => S.GameJudgementScale = v, then: GameFontApplier.RequestResize);
                 GameWeight(card, "judgement");
             });
             C.SubPage(c, "Level Name", LevelName);
