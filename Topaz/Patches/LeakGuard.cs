@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,12 +20,17 @@ namespace Topaz
         private static bool Active =>
             MainClass.Settings.OptimizationsEnabled && MainClass.Settings.OptLeakGuard;
 
-        private static readonly AccessTools.FieldRef<scrVisualDecoration, Material> _decoMat =
-            AccessTools.FieldRefAccess<scrVisualDecoration, Material>("meshRendererMat");
-        private static readonly AccessTools.FieldRef<scrCamera, MeshRenderer> _camQuadMesh =
-            AccessTools.FieldRefAccess<scrCamera, MeshRenderer>("camQuadMesh");
-        private static readonly AccessTools.FieldRef<scrCamera, RenderTexture> _camRT =
-            AccessTools.FieldRefAccess<scrCamera, RenderTexture>("camRT");
+        /* Older builds lack some of these fields. Each patch checks its own in Prepare, and the field
+           refs live in the patch classes: a failing one here would take SweepStaticCaches with it. */
+        private static bool Has(Type t, params string[] fields)
+        {
+            foreach (var f in fields)
+                if (t.GetField(f, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) == null) return false;
+            return true;
+        }
+
+        private static AccessTools.FieldRef<T, F> Ref<T, F>(string field) where T : class
+            => Has(typeof(T), field) ? AccessTools.FieldRefAccess<T, F>(field) : null;
 
         // Sprites this patch watched get installed as a workshop thumbnail. Only these are
         // ever destroyed — a thumbnail the game shares elsewhere is never in the set.
@@ -35,6 +41,11 @@ namespace Topaz
         [HarmonyPatch(typeof(scrVisualDecoration), "OnDestroy")]
         internal static class VisualDecoMaterialPatch
         {
+            private static readonly AccessTools.FieldRef<scrVisualDecoration, Material> _decoMat =
+                Ref<scrVisualDecoration, Material>("meshRendererMat");
+
+            private static bool Prepare() => _decoMat != null && Has(typeof(scrVisualDecoration), "spareRT1", "spareRT2");
+
             public static void Postfix(scrVisualDecoration __instance)
             {
                 if (!Active) return;
@@ -59,6 +70,13 @@ namespace Topaz
         [HarmonyPatch(typeof(scrCamera), "SetCustomFrameRate")]
         internal static class FrameRateRTPatch
         {
+            private static readonly AccessTools.FieldRef<scrCamera, MeshRenderer> _camQuadMesh =
+                Ref<scrCamera, MeshRenderer>("camQuadMesh");
+            private static readonly AccessTools.FieldRef<scrCamera, RenderTexture> _camRT =
+                Ref<scrCamera, RenderTexture>("camRT");
+
+            private static bool Prepare() => _camQuadMesh != null && _camRT != null;
+
             public static void Prefix(scrCamera __instance, out RenderTexture __state)
             {
                 __state = null;
@@ -91,10 +109,13 @@ namespace Topaz
         }
 
         // Browsing the workshop list replaces the thumbnail sprite per selection; the old
-        // sprite and its texture are dropped.
+        // sprite and its texture are dropped. 3.3.0 loads it asynchronously and frees the old one itself.
         [HarmonyPatch(typeof(WorkshopLevelList), "SelectLevel")]
         internal static class WorkshopThumbnailPatch
         {
+            private static bool Prepare() => typeof(WorkshopLevelList).Assembly.GetType("TextureManager")?
+                .GetMethod("LoadNewSpriteFromUri") == null;
+
             public static void Prefix(WorkshopLevelList __instance, out Sprite __state)
             {
                 __state = __instance.thumbnail != null ? __instance.thumbnail.sprite : null;
@@ -122,6 +143,8 @@ namespace Topaz
         [HarmonyPatch(typeof(PracticeTimeline), "Init")]
         internal static class PracticeWaveformPatch
         {
+            private static bool Prepare() => Has(typeof(PracticeTimeline), "waveRaw");
+
             public static void Prefix(PracticeTimeline __instance, out Texture __state)
             {
                 __state = __instance.waveRaw != null ? __instance.waveRaw.texture : null;

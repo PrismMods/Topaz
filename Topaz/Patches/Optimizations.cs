@@ -36,9 +36,12 @@ namespace Topaz
 
     // After loading a custom-level texture from disk, optionally compresses to DXT and
     // calls Apply(false, true) to release the CPU-side pixel copy once on the GPU.
+    // 3.x does the release itself, so this and its two settings are for 2.x only.
     [HarmonyPatch(typeof(TextureManager), "LoadTexture")]
     internal static class TextureManagerLoadTexturePatch
     {
+        private static bool Prepare() => !GameCompat.CoopEra;
+
         public static void Postfix(ref Texture2D __result)
         {
             if (!MainClass.Settings.OptimizationsEnabled || !MainClass.Settings.OptTextureNonReadable) return;

@@ -184,10 +184,13 @@ namespace Topaz.UI.Menu
             var c = Card(b, null);
             Toggle(c, "Spectrum Throttle (every 2nd frame)", () => S.OptSpectrumThrottle, v => S.OptSpectrumThrottle = v,
                    "Halves AudioSource.GetSpectrumData FFT cost on levels that use audio visualization.");
-            Toggle(c, "Texture Non-Readable", () => S.OptTextureNonReadable, v => S.OptTextureNonReadable = v,
-                   "Frees CPU-side pixel data after GPU upload. Halves RAM per custom level texture.");
-            Toggle(c, "DXT Compression (lossy)", () => S.OptTextureDXT, v => S.OptTextureDXT = v,
-                   "Compresses textures to DXT before upload. 4-6x VRAM savings, slight quality loss. Requires Non-Readable.");
+            if (!GameCompat.CoopEra)   // 3.x frees the CPU copy itself
+            {
+                Toggle(c, "Texture Non-Readable", () => S.OptTextureNonReadable, v => S.OptTextureNonReadable = v,
+                       "Frees CPU-side pixel data after GPU upload. Halves RAM per custom level texture.");
+                Toggle(c, "DXT Compression (lossy)", () => S.OptTextureDXT, v => S.OptTextureDXT = v,
+                       "Compresses textures to DXT before upload. 4-6x VRAM savings, slight quality loss. Requires Non-Readable.");
+            }
             Toggle(c, "Physics NonAlloc", () => S.OptPhysicsNonAlloc, v => S.OptPhysicsNonAlloc = v,
                    "Eliminates per-frame Collider2D[] allocation from decoration hitbox checks.");
             Toggle(c, "Unload Assets on Scene Change", () => S.OptUnloadAssets, v => S.OptUnloadAssets = v,

@@ -182,8 +182,10 @@ namespace Topaz
             // AsyncKeyMapper → SkyHookKeyMapper, UnityKeyToAsyncKey → UnityKeyToSkyHookKey,
             // AsyncKeyToUnityKey → SkyHookKeyToUnityKey (signatures otherwise unchanged).
             var mapper        = AccessTools.TypeByName("SkyHook.SkyHookKeyMapper");
-            _unityToAsync     = mapper      != null ? AccessTools.Method(mapper, "UnityKeyToSkyHookKey")  : null;
-            _asyncToUnity     = mapper      != null ? AccessTools.Method(mapper, "SkyHookKeyToUnityKey")  : null;
+            bool renamed      = mapper != null;
+            if (!renamed) mapper = AccessTools.TypeByName("SkyHook.AsyncKeyMapper");   // 3.1.2 and older
+            _unityToAsync     = mapper == null ? null : AccessTools.Method(mapper, renamed ? "UnityKeyToSkyHookKey" : "UnityKeyToAsyncKey");
+            _asyncToUnity     = mapper == null ? null : AccessTools.Method(mapper, renamed ? "SkyHookKeyToUnityKey" : "AsyncKeyToUnityKey");
 
             _bsType           = AccessTools.TypeByName("ButtonState");
             // Pre-box the three ButtonState values once, so the per-frame CollectStateKeys
@@ -316,9 +318,9 @@ namespace Topaz
 
         internal static void Apply(Settings settings)
         {
-            // Re-arm the per-session press diagnostics on every apply, so a tester can
-            // refresh the log window by touching any setting before pressing keys.
-            _pressDiagLeft = 400;
+            // Debug mode only: each line is a file append during play. Re-armed on every apply, so
+            // a tester can refresh the log window by touching any setting before pressing keys.
+            _pressDiagLeft = settings.DebugMode ? 400 : 0;
             _failOpenLogged = false;
             _heldOffLogged = false;
 
