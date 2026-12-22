@@ -11,7 +11,8 @@ namespace Topaz
             PlaceRows(settings);
             ApplyTimingGraph(settings);
             ApplyResultsScreen(settings);
-            RefreshHitError();   // not kept current while its row is off
+            RefreshHitError();   // neither is kept current while its row is off
+            UpdateBestText();
             ShowOrHideElements();
 
             bool ovr = settings.ShowOverlay;

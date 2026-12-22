@@ -129,7 +129,7 @@ namespace Topaz
                 {
                     _bestPct = bp;
                     _bestDirty = true;
-                    UpdateBestText();
+                    if (settings.ShowBestProgress || _editMode) UpdateBestText();
                 }
             }
 
@@ -367,11 +367,11 @@ namespace Topaz
             }
             else if (!Margins.IsComboNeutral(margin))
             {
-                /* Log the BREAK only, never the extends — one file append per hit would
+                /* Debug Mode only, and the BREAK only: each line is a file append, which would
                    stutter a rhythm game. The raw int matters as much as the name: the enum
                    renumbers between game builds, and a stale number looks exactly like a
                    logic bug from the outside. */
-                if (_combo > 0) TopazLog.Debug($"[combo] BREAK on {margin}({(int)margin}) "
+                if (_combo > 0 && s.DebugMode) TopazLog.Debug($"[combo] BREAK on {margin}({(int)margin}) "
                     + $"perfect={Margins.IsPerfect(margin)} band=[{string.Join(",", Array.ConvertAll(Margins.PerfectBand, x => (int)x))}]"
                     + $" was={_combo}");
                 _combo = 0;
@@ -403,7 +403,8 @@ namespace Topaz
             bool mixedState = playerCount > 1 && anyAlive && anyDead;
             Color deadColor = Color.gray;
 
-            if (includeAccuracy && accValue != null && playerCount > 0)
+            // A row that is off isn't kept current; the first hit after it is switched on repaints it.
+            if (includeAccuracy && accValue != null && playerCount > 0 && (s.ShowAcc || _editMode))
             {
                 if (playerCount > 1)
                 {
@@ -430,7 +431,7 @@ namespace Topaz
                     accValue.color = s.ActiveAccGradient?.Evaluate(a) ?? Color.white;
                 }
             }
-            if (includeAccuracy && xaccValue != null && playerCount > 0)
+            if (includeAccuracy && xaccValue != null && playerCount > 0 && (s.ShowXAcc || _editMode))
             {
                 if (playerCount > 1)
                 {
@@ -462,7 +463,7 @@ namespace Topaz
                integer with no natural 0-1 to colour against, so it takes a flat override like
                the duration rows. Coop lists every player with dead ones greyed, same as
                accuracy. */
-            if (includeAccuracy && xScoreValue != null && playerCount > 0)
+            if (includeAccuracy && xScoreValue != null && playerCount > 0 && (s.ShowXScore || _editMode))
             {
                 if (playerCount > 1)
                 {

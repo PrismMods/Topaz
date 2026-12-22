@@ -13,22 +13,21 @@ namespace Topaz
        playing, the way osu! shows the play you just finished. */
     internal class HitOffsets
     {
-        internal struct Hit
-        {
-            public float Ms;            // raw, before orientation; see Flip
-            public HitMargin Margin;
-        }
+        private readonly List<float> _ms = new List<float>(512);   // raw, before orientation; see Flip
 
-        private readonly List<Hit> _hits = new List<Hit>(512);
+        // Per-margin running sum and count, indexed by the margin's own value.
+        private readonly double[] _sum = new double[Margins.Count];
+        private readonly int[] _num = new int[Margins.Count];
 
-        internal int Count { get { return _hits.Count; } }
-        internal Hit this[int i] { get { return _hits[i]; } }
+        internal int Count { get { return _ms.Count; } }
         internal bool HasLast { get; private set; }
         internal float LastRawMs { get; private set; }
 
         internal void Clear()
         {
-            _hits.Clear();
+            _ms.Clear();
+            Array.Clear(_sum, 0, _sum.Length);
+            Array.Clear(_num, 0, _num.Length);
             HasLast = false;
             _statsDirty = true;
         }
@@ -36,7 +35,9 @@ namespace Topaz
         internal void Add(float ms, HitMargin margin)
         {
             if (float.IsNaN(ms) || float.IsInfinity(ms)) return;
-            _hits.Add(new Hit { Ms = ms, Margin = margin });
+            _ms.Add(ms);
+            int mi = (int)margin;
+            if (mi >= 0 && mi < _sum.Length) { _sum[mi] += ms; _num[mi]++; }
             LastRawMs = ms;
             HasLast = true;
             _statsDirty = true;
@@ -44,12 +45,12 @@ namespace Topaz
 
         // Oriented so negative reads as early and positive as late.
         internal float LastMs { get { return LastRawMs * Flip; } }
-        internal float MsAt(int i) { return _hits[i].Ms * Flip; }
+        // Unoriented: read Flip once and multiply, rather than once per hit.
+        internal float RawMsAt(int i) { return _ms[i]; }
 
         /* The raw angle's sign depends on the floor's direction handling, which is awkward to
            pin down statically — so derive it from the data instead. Early-family margins must
-           sit on the negative side; if their mean lands positive the axis is mirrored. Costs
-           one pass over the hits and only when they have changed. */
+           sit on the negative side; if their mean lands positive the axis is mirrored. */
         internal float Flip { get { Rebuild(); return _flip; } }
 
         private bool _statsDirty = true;
@@ -61,23 +62,15 @@ namespace Topaz
             if (!_statsDirty) return;
             _statsDirty = false;
 
-            // Per-margin running mean, indexed by the margin's own value.
-            int slots = Margins.Count;
-            var sum = new double[slots];
-            var num = new int[slots];
             double earlySum = 0, lateSum = 0;
             int earlyN = 0, lateN = 0;
-
-            for (int i = 0; i < _hits.Count; i++)
+            for (int mi = 0; mi < _sum.Length; mi++)
             {
-                var h = _hits[i];
-                int mi = (int)h.Margin;
-                if (mi >= 0 && mi < slots) { sum[mi] += h.Ms; num[mi]++; }
-
-                if (h.Margin == Margins.TooEarly || h.Margin == Margins.VeryEarly
-                    || h.Margin == Margins.EarlyPerfect) { earlySum += h.Ms; earlyN++; }
-                else if (h.Margin == Margins.TooLate || h.Margin == Margins.VeryLate
-                    || h.Margin == Margins.LatePerfect) { lateSum += h.Ms; lateN++; }
+                var m = (HitMargin)mi;
+                if (m == Margins.TooEarly || m == Margins.VeryEarly || m == Margins.EarlyPerfect)
+                { earlySum += _sum[mi]; earlyN += _num[mi]; }
+                else if (m == Margins.TooLate || m == Margins.VeryLate || m == Margins.LatePerfect)
+                { lateSum += _sum[mi]; lateN += _num[mi]; }
             }
 
             // Only re-decide orientation when both sides have evidence; otherwise keep the
@@ -89,11 +82,11 @@ namespace Topaz
                earned it. Self-calibrating — the real thresholds move with Difficulty and each
                floor's marginScale, so anything hardcoded would be wrong on half the levels. */
             _stops.Clear();
-            for (int mi = 0; mi < slots; mi++)
+            for (int mi = 0; mi < _sum.Length; mi++)
             {
-                if (num[mi] == 0) continue;
+                if (_num[mi] == 0) continue;
                 _stops.Add(new KeyValuePair<float, Color>(
-                    (float)(sum[mi] / num[mi]) * _flip, Overlay.MarginColorFor((HitMargin)mi)));
+                    (float)(_sum[mi] / _num[mi]) * _flip, Overlay.MarginColorFor((HitMargin)mi)));
             }
             _stops.Sort((a, b) => a.Key.CompareTo(b.Key));
         }

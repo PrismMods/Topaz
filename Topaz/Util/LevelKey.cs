@@ -49,12 +49,19 @@ namespace Topaz
             return new LevelKey { Key = content, LegacyKey = legacy };
         }
 
+        // The last chart hashed: a retry reuses the loaded LevelData, and hashing every tile again costs milliseconds.
+        private static readonly WeakReference _lastData = new WeakReference(null);
+        private static string _lastKey;
+
         private static string ContentKey(scnGame game)
         {
             try
             {
                 var ld = game != null ? game.levelData : null;
                 if (ld == null) return null;
+                // In the editor tiles change in place, so the same object can be another chart.
+                bool fixedChart = scnEditor.instance == null;
+                if (fixedChart && ReferenceEquals(_lastData.Target, ld)) return _lastKey;
 
                 string song = ld.song ?? "";
                 string artist = ld.artist ?? "";
@@ -72,7 +79,10 @@ namespace Topaz
                 AppendField(sb, artist);
                 AppendField(sb, song);
                 AppendField(sb, seq);
-                return CustomPrefix + Sha256Hex(sb.ToString());
+                string key = CustomPrefix + Sha256Hex(sb.ToString());
+                _lastData.Target = fixedChart ? ld : null;
+                _lastKey = key;
+                return key;
             }
             catch (Exception ex)
             {

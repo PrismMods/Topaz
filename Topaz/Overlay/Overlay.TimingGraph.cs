@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -165,8 +166,8 @@ namespace Topaz
             RedrawTimingGraph();
         }
 
-        // ponytail: full rebucket every hit, O(hits) each — ~15k float ops at 5k tiles, well
-        // under a millisecond. If a 50k-tile level ever stutters, keep running bucket counts
+        // ponytail: full rebucket every hit, O(hits) each — two plain passes over a float list, well
+        // under a millisecond at 5k tiles. If a 50k-tile level ever stutters, keep running bucket counts
         // and only rebucket when the auto range actually changes.
         private void RedrawTimingGraph()
         {
@@ -180,11 +181,14 @@ namespace Topaz
             int buckets = _graphBars.Length;
             float width = 2f * range / buckets;
 
-            var counts = new int[buckets];
+            float flip = Offsets.Flip;
+            if (_graphCounts == null || _graphCounts.Length != buckets) _graphCounts = new int[buckets];
+            var counts = _graphCounts;
+            Array.Clear(counts, 0, buckets);
             int max = 0;
             for (int i = 0; i < n; i++)
             {
-                int b = Mathf.FloorToInt((Offsets.MsAt(i) + range) / width);
+                int b = Mathf.FloorToInt((Offsets.RawMsAt(i) * flip + range) / width);
                 if (b < 0 || b >= buckets) continue;        // off-axis under a fixed range
                 if (++counts[b] > max) max = counts[b];
             }
@@ -207,12 +211,14 @@ namespace Topaz
             }
         }
 
+        private int[] _graphCounts;
+
         private float AutoRange(int n)
         {
             float widest = 0f;
             for (int i = 0; i < n; i++)
             {
-                float a = Mathf.Abs(Offsets.MsAt(i));
+                float a = Mathf.Abs(Offsets.RawMsAt(i));
                 if (a > widest) widest = a;
             }
             // Round up to a tidy 10ms so the axis doesn't twitch by a millisecond every hit.

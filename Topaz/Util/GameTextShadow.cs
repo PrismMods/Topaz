@@ -176,7 +176,8 @@ namespace Topaz
                 _tickWatch.Stop();
 
                 if (++_tickFrames < 300) return;
-                TopazLog.Debug($"[dbg] GameText shadows: {_live.Count} live, " +
+                // A file append: only when someone is looking for it.
+                if (MainClass.Settings.DebugMode) TopazLog.Debug($"GameText shadows: {_live.Count} live, " +
                     $"{_tickWatch.Elapsed.TotalMilliseconds / _tickFrames:0.00}ms/frame");
                 _tickFrames = 0;
                 _tickWatch.Reset();
