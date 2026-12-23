@@ -141,13 +141,18 @@ namespace Topaz
                 s.ShowProgressBar = false;
 
                 // Stats this profile turns on beyond the classic set.
-                s.ShowXScore = true;
                 s.ShowHitError = true;
                 s.ShowTimingGraph = true;
                 s.CustomResults = true;
 
+                // Gameplay and text choices that go with the look.
+                s.CountdownSlowdown = true;
+                s.HidePlanetRings = true;
+                s.GameTextUseOverlayFont = false;
+                s.ComboCountSize = 1.19784975f;
+
                 // Timing graph: vertical, pinned to the right edge, sliding inward on results.
-                s.TimingGraphX = 0.9796875f;
+                s.TimingGraphX = 0.9632813f;
                 s.TimingGraphY = 0.5f;
                 s.TimingGraphHeight = 50f;
                 s.TimingGraphScale = 1.36894929f;
@@ -173,7 +178,7 @@ namespace Topaz
                     new GameUiOverride { Key = "percent", OffX = 0f, OffY = -35f, Scale = 0.3f, Rotation = 0f, Align = -1 },
                     new GameUiOverride { Key = "results", OffX = -1.27156554E-05f, OffY = 31.4583359f, Scale = 0.8f, Rotation = 0f, Align = -1 },
                     new GameUiOverride { Key = "strictclear", OffX = -2.842171E-13f, OffY = 265f, Scale = 0.4f, Rotation = 0f, Align = -1 },
-                    new GameUiOverride { Key = "autoplay", OffX = 653.060547f, OffY = -137.5f, Scale = 0.7254728f, Rotation = 0f, Align = 1 },
+                    new GameUiOverride { Key = "autoplay", OffX = 653.498047f, OffY = -137.5f, Scale = 0.7254728f, Rotation = 0f, Align = 1 },
                 };
                 s.ResultsFields = new List<ResultsField>
                 {
