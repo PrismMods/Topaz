@@ -42,7 +42,7 @@
 
 ### Optimizations (`Optimizations.cs`)
 
-Independent file with Harmony patches gated on `Opt*` settings: `scrConductor.Update` (spectrum throttle), `TextureManager.LoadTexture` (non-readable / DXT postfix), `scrPlanet.Update` / `scrFloor.Update` (physics non-alloc / DOTween fix). (The old `CustomTexture.GetTexture` / `CustomSprite.GetSprite` variant-copy prefixes were removed for ADOFAI 3.3.0, which deleted the per-`ImageOptions` texture-variant system those hooked; nothing duplicates the texture anymore, so the `LoadTexture` non-readable postfix is safe standalone.)
+Independent file with Harmony patches gated on `Opt*` settings: `scrConductor.Update` (spectrum throttle), `TextureManager.LoadTexture` (non-readable / DXT postfix), `scrPlanet.Update` / `scrFloor.Update` (physics non-alloc / DOTween fix). `NewsSign.ShowNews` (postfix, gated on `OptimizationsEnabled`, skipped on games with no news sign): swaps the setter of level select's endless link-colour tween for one that writes the text mesh's vertex colours, because every `TMP_Text.color` write made TMP rebuild the whole text each frame (0.75 ms at 120 fps); gradients, rich-text colour tags, hidden labels and pending rebuilds fall back to the game's own write. Debug builds log `[news] pulse: 600 colour steps, N text rebuilds` three times per label; N is 0 once the sign has faded in. (The old `CustomTexture.GetTexture` / `CustomSprite.GetSprite` variant-copy prefixes were removed for ADOFAI 3.3.0, which deleted the per-`ImageOptions` texture-variant system those hooked; nothing duplicates the texture anymore, so the `LoadTexture` non-readable postfix is safe standalone.)
 
 ### Resilient patching (`MainClass.PatchAllResilient`)
 

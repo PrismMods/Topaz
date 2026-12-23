@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using DG.Tweening;
+using DG.Tweening.Core;
+using DG.Tweening.Plugins.Options;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 
 namespace Topaz
@@ -190,5 +193,88 @@ namespace Topaz
             }
             return DOTween.Sequence();
         }
+    }
+
+    /* Level select's news sign pulses its text colour with an endless DOColor tween once the news
+       has a link. Every TMP_Text.color write marks the label dirty, so TMP rebuilt the whole text
+       each frame (0.75 ms at 120 fps) for as long as the scene stayed open. The pulse now writes
+       the mesh's vertex colours directly, which is all that rebuild changed. */
+    [HarmonyPatch]
+    internal static class NewsSignPulsePatch
+    {
+        // By name: older games have no news sign, and an older TMP may name its fields differently.
+        private static readonly Type _sign = typeof(scrController).Assembly.GetType("NewsSign");
+        private static readonly FieldInfo _fontColor = AccessTools.Field(typeof(TMP_Text), "m_fontColor");
+        private static readonly FieldInfo _linear = AccessTools.Field(typeof(TMP_Text), "m_ConvertToLinearSpace");
+        private static AccessTools.FieldRef<TMP_Text, Color> _color;
+
+        private static bool Prepare() => _sign != null && _fontColor != null && AccessTools.Method(_sign, "ShowNews") != null;
+        private static MethodBase TargetMethod() => AccessTools.Method(_sign, "ShowNews");
+
+        public static void Postfix(TMP_Text ___text, Tween ___clickableTween)
+        {
+            if (!MainClass.Settings.OptimizationsEnabled || ___text == null) return;
+            if (!(___clickableTween is TweenerCore<Color, Color, ColorOptions> pulse)) return;
+            // A linear-space label converts its mesh colours; leave that case to the game.
+            if (_linear != null && (bool)_linear.GetValue(___text)) return;
+            if (_color == null) _color = AccessTools.FieldRefAccess<TMP_Text, Color>(_fontColor);
+            TMP_Text text = ___text;
+            pulse.setter = c => SetColor(text, c);
+        }
+
+        private static void SetColor(TMP_Text t, Color c)
+        {
+            if (t == null) return;
+            TMP_TextInfo info = t.textInfo;
+            /* Whatever a plain copy would get wrong goes the game's way: a rebuild already pending,
+               a hidden label, a gradient, or rich text (a <color> tag owns its characters' colour). */
+            if (info == null || t.havePropertiesChanged || !t.IsActive() || t.enableVertexGradient
+                || (t.richText && t.text.IndexOf('<') >= 0))
+            {
+                t.color = c;
+                return;
+            }
+            ref Color current = ref _color(t);
+            c.a = current.a;   // NewsSign.Update sets text.alpha every frame; the alpha stays its own
+            Color32 from = current, to = c;
+            current = c;
+#if DEBUG
+            Count(t);
+#endif
+            if (from.r == to.r && from.g == to.g && from.b == to.b) return;
+            TMP_CharacterInfo[] chars = info.characterInfo;
+            for (int i = 0; i < info.characterCount; i++)
+            {
+                if (!chars[i].isVisible) continue;
+                Color32[] colors = info.meshInfo[chars[i].materialReferenceIndex].colors32;
+                int v = chars[i].vertexIndex;
+                if (colors == null || v + 3 >= colors.Length) continue;
+                colors[v] = colors[v + 1] = colors[v + 2] = colors[v + 3] = to;
+            }
+            t.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+        }
+
+#if DEBUG
+        // Debug builds log, three times per label, whether the pulse still rebuilds it. The first count
+    // includes the sign fading in; "0 text rebuilds" after that passes.
+        private static TMP_Text _watched;
+        private static bool _hooked;
+        private static int _steps, _rebuilds;
+
+        private static void Count(TMP_Text t)
+        {
+            if (!_hooked)
+            {
+                _hooked = true;
+                TMPro_EventManager.TEXT_CHANGED_EVENT.Add(o => { if (ReferenceEquals(o, _watched)) _rebuilds++; });
+            }
+            if (!ReferenceEquals(_watched, t)) { _watched = t; _steps = _rebuilds = 0; }
+            if (++_steps % 600 == 0 && _steps <= 1800)
+            {
+                TopazLog.Log("[news] pulse: 600 colour steps, " + _rebuilds + " text rebuilds");
+                _rebuilds = 0;
+            }
+        }
+#endif
     }
 }
