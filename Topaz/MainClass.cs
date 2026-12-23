@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Topaz.UI;
 using Topaz.UI.Pages;
 using HarmonyLib;
@@ -187,6 +188,12 @@ namespace Topaz
             proc.Patch();
         }
 
+        // The loaded PrismLib.UI may be another mod's older copy without WindowSizes: named only in these two, so
+        // that copy loses the extra window sizes and nothing else (PrismLib's PrismGate.cs does the same).
+        private static bool _noSizes;
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void InstallSizes() => PrismLib.UI.Toolkit.WindowSizes.EnsureInstalled("Topaz", GatePatch);
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void UninstallSizes() => PrismLib.UI.Toolkit.WindowSizes.Uninstalled("Topaz");
+
         // The game's mouse-button reads are engine calls Harmony cannot patch here, so the gate
         // redirects their callers: each call becomes InputGate's gated equivalent.
         private static IEnumerable<CodeInstruction> RedirectMouse(IEnumerable<CodeInstruction> code)
@@ -246,6 +253,7 @@ namespace Topaz
             {
                 PrismLib.UI.Toolkit.InputGate.EnsureInstalled("Topaz", GatePatch);
                 PrismLib.UI.Toolkit.FontFix.EnsureInstalled("Topaz", GatePatch);
+                if (!_noSizes) { try { InstallSizes(); } catch (Exception) { _noSizes = true; } }
             }
             FontPacks.Tick();
             if (_forceReloadPending) { _forceReloadPending = false; DoForceReload(); }
@@ -331,6 +339,7 @@ namespace Topaz
             UnpatchOwn(harmony);
             PrismLib.UI.Toolkit.InputGate.Uninstalled("Topaz");
             PrismLib.UI.Toolkit.FontFix.Uninstalled("Topaz");
+            if (!_noSizes) { try { UninstallSizes(); } catch (Exception) { _noSizes = true; } }
             _patched = false;
             if (overlay != null)
             {
