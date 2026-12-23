@@ -34,7 +34,10 @@ namespace Topaz.UI.Menu
             _hub.Toggle();
         }
 
-        internal static void Open(string page = null) { Dress(); Shell.Open(page); }
+        internal static void Open(string page = null) { Dress(); Shell.Open(Moved(page)); }
+
+        // A page that was folded into another keeps its old key working.
+        private static string Moved(string page) => page == "overlay.positions" ? "overlay.display" : page == "settings" ? "appearance" : page;
 
         internal static void Tick()
         {
@@ -131,6 +134,7 @@ namespace Topaz.UI.Menu
             public override float Scale => Suite.FullSize * Mathf.Clamp(S.UiScale, 0.5f, 2f);
             public override bool BlockInput => S.BlockInputsWhileMenuOpen;
             public override bool KeepEscape => TopazKv.Game.KeyCaptureService.Active;
+            public override bool BlockRows => true;
             public override Facet.Bind<bool> Master => Facet.Bind.To(() => S.ModEnabled, MainClass.SetMasterEnabled);
             public override string MasterLabel => "Mod enabled";
             public override bool HubCentred => true;
@@ -142,13 +146,14 @@ namespace Topaz.UI.Menu
             public override IList<SuiteCategory> Categories() => _categories ?? (_categories = new List<SuiteCategory>
             {
                 Cat("overlay", "Overlay", 0, Icons.Overlay, "overlay.stats", "Stats", "overlay.timing", "Timing",
-                    "overlay.level", "Level Info", "overlay.display", "Display", "overlay.positions", "Positions"),
+                    "overlay.level", "Level Info", "overlay.display", "Display"),
                 Cat("keyviewer", "Key Viewer", 0, Icons.Keys, "keyviewer", "Key Viewer"),
                 Cat("input", "Input", 0, Icons.Input, "input", "Input"),
                 Cat("gameui", "Game UI", 0, Icons.Game, "gameui.hide", "Hide UI", "gameui.layout", "Layout"),
-                Cat("appearance", "Appearance", 1, Icons.Prefs, "appearance", "Appearance"),
-                Cat("misc", "Misc", 1, Icons.Misc, "misc.tweaks", "Tweaks", "misc.misc", "Misc"),
-                Cat("settings", "Settings", 2, Icons.Sliders, "settings", "Settings"),
+                // As in Sapphire: Appearance wears the sliders, and updates have a page of their own.
+                Cat("appearance", "Appearance", 1, Icons.Sliders, "appearance", "Appearance"),
+                Cat("updates", "Updates", 1, Icons.Updates, "updates", "Updates"),
+                Cat("misc", "Misc", 1, Icons.Misc, "misc.tweaks", "Tweaks", "misc.misc", "Performance & Debug"),
             });
 
             private static SuiteCategory Cat(string key, string label, int group, Texture2D icon, params string[] pages)

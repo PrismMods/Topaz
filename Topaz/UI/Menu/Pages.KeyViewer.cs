@@ -17,8 +17,8 @@ namespace Topaz.UI.Menu
         private static void KeyViewerPage(VisualElement p)
         {
             Page(p, "Key Viewer", Bind(() => S.ShowKeyViewer, v => S.ShowKeyViewer = v, KvRebuild));
-            KvSide(Card(p, "Hand"), false, () => S.ShowHandViewer, v => S.ShowHandViewer = v);
-            KvSide(Card(p, "Foot"), true, () => S.ShowFootViewer, v => S.ShowFootViewer = v);
+            KvSide(Card(p, null), false, () => S.ShowHandViewer, v => S.ShowHandViewer = v);
+            KvSide(Card(p, null), true, () => S.ShowFootViewer, v => S.ShowFootViewer = v);
 
             var c = Card(p, "Display");
             Toggle(c, "Hide in level editor", () => S.HideKeyViewerInEditor, v => S.HideKeyViewerInEditor = v);
@@ -45,12 +45,18 @@ namespace Topaz.UI.Menu
             KvRebuild();
         }
 
+        // The side's switch carries its name and leads its rows, which are dimmed and dead while it is off.
         private static void KvSide(VisualElement c, bool foot, Func<bool> on, Action<bool> setOn)
         {
-            Toggle(c, "Enabled", on, setOn, then: KvRebuild);
+            c = Group(c, foot ? "Key Viewer (Foot)" : "Key Viewer (Hand)", Bind(on, setOn, KvRebuild),
+                      foot ? "A second set of keys, for pedals or other keys you press with your feet."
+                           : "The keys you press with your hands.");
             C.Live(c, () => string.Join("\n", KvPresets(foot).Select(x => x.Name)), box =>
-                C.Dropdown(box, "Preset", Bind(() => foot ? S.KvActiveFoot : S.KvActiveHand, v => KvUse(foot, v), KvRebuild),
-                           o => o.Items = KvPresets(foot).Select(x => x.Name).ToList()));
+                C.Dropdown(box, "Preset", Bind(() => foot ? S.KvActiveFoot : S.KvActiveHand, v => KvUse(foot, v), KvRebuild), o =>
+                {
+                    o.Items = KvPresets(foot).Select(x => x.Name).ToList();
+                    o.Tooltip = "The saved set of keys, layout and colors that is shown.";
+                }));
             C.SubPage(c, foot ? "Edit foot preset" : "Edit hand preset", b => PresetPage(b, foot));
             // A new preset becomes the one in use, so the arrow above opens it.
             Button(c, foot ? "Add foot preset" : "Add hand preset",
@@ -83,7 +89,7 @@ namespace Topaz.UI.Menu
                 if (_dmStatus != null) Note(box, _dmStatus);
             });
             Button(c, "Rescan folder", () => scan++, "Rescan");
-            Button(c, "Open DM Note folder", () => OsShell.OpenFolder(DmNotePreset.DirPath()));
+            Button(c, "DM Note folder", () => OsShell.OpenFolder(DmNotePreset.DirPath()), "Open folder");
         }
 
         private static void DmImport(string name, bool foot)
@@ -117,7 +123,11 @@ namespace Topaz.UI.Menu
                 + "delete it, drag it to move it along its row.\n"
                 + "With Rebind mode on, a click waits for the new key.\n"
                 + "A row's arrow opens its height and rain.");
-            C.Toggle(c, "Rebind mode", Facet.Bind.To(() => _rebinding, v => { _rebinding = v; Disarm(); }), o => o.Undoable = false);
+            C.Toggle(c, "Rebind mode", Facet.Bind.To(() => _rebinding, v => { _rebinding = v; Disarm(); }), o =>
+            {
+                o.Undoable = false;
+                o.Tooltip = "While on, a click on a key below waits for the new key to press instead of opening its settings.";
+            });
             C.Live(c, () => k.Rows.Count, box =>
             {
                 for (int i = 0; i < k.Rows.Count; i++)
@@ -131,39 +141,43 @@ namespace Topaz.UI.Menu
             Facet.Ui.WhileAttached(c, () => { }, Disarm);
 
             c = Card(b, "Size and position");
-            Slider(c, "Key width", 20f, 200f, () => k.KeyWidth, v => k.KeyWidth = v, "0", 1f, KvRebuild);
-            Slider(c, "Gap", 0f, 30f, () => k.Gap, v => k.Gap = v, "0", 1f, KvRebuild);
-            Slider(c, "X", 0f, 1f, () => k.X, v => k.X = v);
-            Slider(c, "Y", 0f, 1f, () => k.Y, v => k.Y = v);
+            Slider(c, "Key width", 20f, 200f, () => k.KeyWidth, v => k.KeyWidth = v, "0", 1f, KvRebuild, "How wide a normal key is.");
+            Slider(c, "Gap", 0f, 30f, () => k.Gap, v => k.Gap = v, "0", 1f, KvRebuild, "The space between one key and the next.");
+            Percent(c, "Horizontal position", () => k.X, v => k.X = v, AcrossHelp);
+            Percent(c, "Vertical position", () => k.Y, v => k.Y = v, UpHelp);
             Slider(c, "Scale", 0.25f, 3f, () => k.Scale, v => k.Scale = v);
 
             c = Card(b, "Style");
             SwitchPage(c, "Background", Bind(() => k.ShowBackground, v => k.ShowBackground = v, KvRebuild), s =>
-                TwoColours(Card(s, null), () => k.BgIdle, v => k.BgIdle = v, () => k.BgHeld, v => k.BgHeld = v));
+                TwoColours(Card(s, null), () => k.BgIdle, v => k.BgIdle = v, () => k.BgHeld, v => k.BgHeld = v),
+                "A filled box behind each key.");
             SwitchPage(c, "Border", Bind(() => k.ShowBorder, v => k.ShowBorder = v, KvRebuild), s =>
             {
                 var d = Card(s, null);
-                Slider(d, "Radius", 0f, 64f, () => k.Radius, v => k.Radius = Mathf.RoundToInt(v), "0", 1f, KvRebuild);
-                Slider(d, "Width", 0f, 16f, () => k.BorderWidth, v => k.BorderWidth = v, "0.0", 0.5f, KvRebuild);
+                Slider(d, "Radius", 0f, 64f, () => k.Radius, v => k.Radius = Mathf.RoundToInt(v), "0", 1f, KvRebuild, "How round the corners of a key are.");
+                Slider(d, "Width", 0f, 16f, () => k.BorderWidth, v => k.BorderWidth = v, "0.0", 0.5f, KvRebuild, "How thick the outline is.");
                 TwoColours(d, () => k.BorderIdle, v => k.BorderIdle = v, () => k.BorderHeld, v => k.BorderHeld = v);
-            });
+            }, "An outline around each key.");
             SwitchPage(c, "Label Text", Bind(() => k.ShowLabel, v => k.ShowLabel = v, KvRebuild), s =>
             {
                 var d = Card(s, null);
                 Whole(d, "Font size", 6, 48, () => k.LabelSize, v => k.LabelSize = v);
                 TwoColours(d, () => k.TxtIdle, v => k.TxtIdle = v, () => k.TxtHeld, v => k.TxtHeld = v);
-            });
+            }, "The key's name written on it.");
             SwitchPage(c, "Count Text", Bind(() => k.ShowCount, v => k.ShowCount = v, KvRebuild), s =>
             {
                 var d = Card(s, null);
                 Whole(d, "Font size", 6, 48, () => k.CountSize, v => k.CountSize = v);
                 TwoColours(d, () => k.CountIdle, v => k.CountIdle = v, () => k.CountHeld, v => k.CountHeld = v);
-            });
-            SwitchPage(c, "Key Rain", Bind(() => k.ShowRain, v => k.ShowRain = v, KvRebuild), s => RainPage(s, k));
-            if (!foot) SwitchPage(c, "Ghost Keys", Bind(() => k.GhostKeysEnabled, v => k.GhostKeysEnabled = v, KvRebuild), s => GhostPage(s, k));
+            }, "How many times each key has been pressed, written on it.");
+            SwitchPage(c, "Key Rain", Bind(() => k.ShowRain, v => k.ShowRain = v, KvRebuild), s => RainPage(s, k),
+                       "Bars that rise from a key for as long as you hold it.");
+            if (!foot) SwitchPage(c, "Ghost Keys", Bind(() => k.GhostKeysEnabled, v => k.GhostKeysEnabled = v, KvRebuild), s => GhostPage(s, k),
+                                  "Extra keys that make rain on the top row without counting as a press.");
 
             c = Card(b, "Preset");
-            Toggle(c, "Persist counts", () => k.PersistCounts, v => k.PersistCounts = v);
+            Toggle(c, "Persist counts", () => k.PersistCounts, v => k.PersistCounts = v,
+                   "Keeps the press counts when you close the game instead of starting from zero each time.");
             Button(c, "Export to DM Note", () => _exported = DmNotePreset.Export(k, out string path, out string error)
                 ? Loc.T("Exported to DmNote/") + Path.GetFileName(path) : Loc.T("Failed: ") + error, "Export");
             C.Live(c, () => _exported, box => { if (_exported != null) Note(box, _exported); });
@@ -180,18 +194,21 @@ namespace Topaz.UI.Menu
 
         private static void TwoColours(VisualElement c, Func<KvColor> idle, Action<KvColor> setIdle, Func<KvColor> held, Action<KvColor> setHeld)
         {
-            Colour(c, "Released", idle, setIdle, Color.white);
-            Colour(c, "Pressed", held, setHeld, Color.white);
+            Colour(c, "Released", idle, setIdle, Color.white, "The color while the key is not held.");
+            Colour(c, "Pressed", held, setHeld, Color.white, "The color while the key is held down.");
         }
 
         private static void RainPage(VisualElement b, KeyViewerPreset k)
         {
             var c = Card(b, "Track");
-            Slider(c, "Track length", 50f, 1000f, () => k.RainTrackLength, v => k.RainTrackLength = v, "0", 1f);
-            Slider(c, "Fade start", 0f, 1000f, () => k.RainDistance, v => k.RainDistance = v, "0", 1f);
-            Slider(c, "Speed (px/sec)", 50f, 2000f, () => k.RainSpeed, v => k.RainSpeed = v, "0", 10f);
+            Slider(c, "Track length", 50f, 1000f, () => k.RainTrackLength, v => k.RainTrackLength = v, "0", 1f,
+                   help: "How far the rain travels from its key before it is gone.");
+            Slider(c, "Fade start", 0f, 1000f, () => k.RainDistance, v => k.RainDistance = v, "0", 1f,
+                   help: "How far along the track the rain starts to fade out.");
+            Slider(c, "Speed", 50f, 2000f, () => k.RainSpeed, v => k.RainSpeed = v, "0' px/s'", 10f, help: "How fast the rain moves.");
             c = Card(b, "Shape");
-            Slider(c, "Width step", 0f, 30f, () => k.RainWidthStep, v => k.RainWidthStep = v, "0.0", 0.5f);
+            Slider(c, "Width step", 0f, 30f, () => k.RainWidthStep, v => k.RainWidthStep = v, "0.0", 0.5f,
+                   help: "How much narrower the rain gets for each row below the top one.");
             Whole(c, "Corner radius", 0, 20, () => k.RainRadius, v => k.RainRadius = v);
             c = Card(b, "Shadow");
             Slider(c, "Size", 0f, 40f, () => k.RainShadowSize, v => k.RainShadowSize = v, "0.0", 0.5f);
@@ -208,11 +225,12 @@ namespace Topaz.UI.Menu
             var nav = Facet.Nav.Active;
             var c = Card(b, null);
             Slider(c, "Height", 30f, 200f, () => row.Height, v => row.Height = v, "0", 1f, KvRebuild);
-            Toggle(c, "Show rain", () => row.ShowRain, v => row.ShowRain = v, then: KvRebuild);
+            var rain = Group(c, "Show rain", Bind(() => row.ShowRain, v => row.ShowRain = v, KvRebuild), "The keys of this row make rain.");
             // 0 follows the preset's Width step, which cannot narrow the top row.
-            Slider(c, "Rain width (0 = auto)", 0f, 200f, () => row.RainWidth, v => row.RainWidth = v, "0", 1f, KvRebuild);
+            Slider(rain, "Rain width (0 = auto)", 0f, 200f, () => row.RainWidth, v => row.RainWidth = v, "0", 1f, KvRebuild,
+                   "How wide this row's rain is; 0 follows the preset's Width step.");
             // RainColorCustom keeps "accent as theme" off a color chosen here.
-            Colour(c, "Rain color", () => row.RainColor, v => { row.RainColor = v; row.RainColorCustom = true; }, Color.white);
+            Colour(rain, "Rain color", () => row.RainColor, v => { row.RainColor = v; row.RainColorCustom = true; }, Color.white);
             if (k.Rows.Count > 1)
                 C.DangerButton(Card(b, null), "Delete this row", () => { k.Rows.Remove(row); KvRebuild(); nav?.Pop(); });
         }
@@ -260,11 +278,19 @@ namespace Topaz.UI.Menu
             // Sized to its keys, the strip can come out a hair narrower than they are and wrap the last one: it wraps only once they outgrow the page.
             var keys = strip.Root.Query<VisualElement>().Where(e => e.style.flexWrap.value == Wrap.Wrap).First();
             // The + is taller than the keys it follows: up by half the difference, it stands level with them.
+            // Facet's is a bare glyph: here a button like any other, which says what it adds.
             var plus = strip.Root.Query<Button>().Where(x => x.text == "＋").First();
-            if (plus != null) plus.style.marginTop = -Facet.Theme.For(p).Sizes.Gap / 2f;
+            if (plus != null)
+            {
+                plus.style.marginTop = -Facet.Theme.For(p).Sizes.Gap / 2f;
+                Facet.Words.Label(plus, "＋ Add key");
+                Facet.Paint.Look(plus, Facet.Theme.For(plus).Looks.Button);
+                Facet.Words.Tip(plus, "Adds a key, or a KPS or Total counter, to the end of this row.");
+            }
             if (keys != null) Facet.Events.On<GeometryChangedEvent>(keys, e =>
             {
-                float need = 48f;   // the + after them
+                float w = plus != null ? plus.layout.width : float.NaN;
+                float need = float.IsNaN(w) || w <= 0f ? 48f : w + 8f;   // the + after them
                 foreach (var key in keys.Children()) need += key.layout.width + key.resolvedStyle.marginLeft + key.resolvedStyle.marginRight;
                 keys.style.flexWrap = need < strip.Root.contentRect.width ? Wrap.NoWrap : Wrap.Wrap;
             });
@@ -313,10 +339,13 @@ namespace Topaz.UI.Menu
                     // Facet's own prompt names the left button; everything else arrives as a token.
                     Rebind(k, cell, v == "Mouse0" ? KeyTokens.TokenFromKeyCode(KeyCode.Mouse0) : v);
                 }), o => { o.Prompt = o.Mouse = true; o.Capture = CaptureInto; o.CancelCapture = Capture.Cancel; });
-            C.Text(c, "Display text", Bind(() => cell.Label ?? "", v => cell.Label = string.IsNullOrEmpty(v) ? null : v, KvRebuild));
-            Slider(c, "Width", 0.25f, 4f, () => cell.WidthMul, v => cell.WidthMul = v, then: KvRebuild);
+            C.Text(c, "Display text", Bind(() => cell.Label ?? "", v => cell.Label = string.IsNullOrEmpty(v) ? null : v, KvRebuild),
+                   o => o.Tooltip = "What is written on the key. Leave it empty to show the key's own name.");
+            Slider(c, "Width", 0.25f, 4f, () => cell.WidthMul, v => cell.WidthMul = v, then: KvRebuild,
+                   help: "How wide this key is next to a normal key: 2 is twice as wide.");
             // 0 follows the preset's label size.
-            Slider(c, "Font size (0 = preset)", 0f, 48f, () => cell.LabelSize, v => cell.LabelSize = Mathf.RoundToInt(v), "0", 1f, KvRebuild);
+            Slider(c, "Font size (0 = preset)", 0f, 48f, () => cell.LabelSize, v => cell.LabelSize = Mathf.RoundToInt(v), "0", 1f, KvRebuild,
+                   "The size of this key's text; 0 uses the preset's label font size.");
             if (k.Rows.Count > 1)
                 C.Dropdown(c, "Row", Facet.Bind.To(() => k.Rows.FindIndex(r => r.Cells.Contains(cell)), v =>
                 {
@@ -373,7 +402,8 @@ namespace Topaz.UI.Menu
 
             // Kept while the switch is off, so the color picked comes back with it.
             var kept = k.GhostRainColor ?? new KvColor { R = 1f, G = 0.9f, B = 0f, A = 1f };
-            var on = Group(Card(b, "Color"), "Custom rain color", Bind(() => k.GhostRainColor != null, v => k.GhostRainColor = v ? kept : null, KvRebuild));
+            var on = Group(Card(b, "Color"), "Custom rain color", Bind(() => k.GhostRainColor != null, v => k.GhostRainColor = v ? kept : null, KvRebuild),
+                           "Gives the ghost keys' rain a color of its own instead of the row's.");
             Colour(on, "Rain color", () => k.GhostRainColor ?? kept, v => { kept = v; if (k.GhostRainColor != null) k.GhostRainColor = v; }, Color.yellow);
         }
 

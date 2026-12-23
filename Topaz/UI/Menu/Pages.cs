@@ -21,8 +21,8 @@ namespace Topaz.UI.Menu
                 case "overlay.stats": Stats(p); break;
                 case "overlay.timing": Timing(p); break;
                 case "overlay.level": LevelInfo(p); break;
-                case "overlay.display": Display(p); break;
-                case "overlay.positions": Positions(p); break;
+                case "overlay.display":
+                case "overlay.positions": Display(p); break;   // Positions is a card of Display now
                 case "keyviewer": KeyViewerPage(p); break;
                 case "input": InputPage(p); break;
                 case "gameui.hide": HideUi(p); break;
@@ -30,7 +30,7 @@ namespace Topaz.UI.Menu
                 case "appearance": Appearance(p); break;
                 case "misc.tweaks": TweaksPage(p); break;
                 case "misc.misc": Misc(p); break;
-                case "settings": MenuSettings(p); break;
+                case "updates": UpdatesPage(p); break;
             }
         }
 
@@ -43,18 +43,31 @@ namespace Topaz.UI.Menu
         private static Facet.Control<bool> Toggle(VisualElement p, string label, Func<bool> get, Action<bool> set, string help = null, Action then = null)
             => C.Toggle(p, label, Bind(get, set, then), o => o.Tooltip = help);
 
-        private static void SwitchPage(VisualElement p, string label, Facet.Bind<bool> on, Action<VisualElement> build)
-            => Left(C.ToggleSubPage(p, label, on, build));
+        private static void SwitchPage(VisualElement p, string label, Facet.Bind<bool> on, Action<VisualElement> build, string help = null)
+            => Left(C.ToggleSubPage(p, label, on, build, o => o.Tooltip = help));
 
-        private static VisualElement Group(VisualElement p, string label, Facet.Bind<bool> on)
+        // A switch before its name, and under it the rows it owns. While it is off they stay in sight, dimmed
+        // and dead, so the page does not jump and a beginner sees what the switch would bring; `hide` takes
+        // them away instead (the developer tools).
+        private static VisualElement Group(VisualElement p, string label, Facet.Bind<bool> on, string help = null, bool hide = false)
         {
-            var body = C.ToggleGroup(p, label, on, out var c);
+            Facet.Control<bool> c;
+            VisualElement body;
+            if (hide) body = C.ToggleGroup(p, label, on, out c, o => o.Tooltip = help);
+            else
+            {
+                c = C.Toggle(p, label, on, o => o.Tooltip = help);
+                body = Facet.Ui.Box(p);
+                body.style.paddingLeft = Facet.Theme.For(p).Sizes.Pad;   // as C.ToggleGroup indents its body
+                C.Hook(body, o => o.EnabledWhen = () => c.Value);
+            }
             Left(c);
             return body;
         }
 
         // As in Celestine, a switch with settings under it (a page, a group) stands before its label;
-        // a plain one and a page header's own stay at the row's end.
+        // a plain one and a page header's own stay at the row's end. A plain one in a card of leading
+        // switches leads too, so one card keeps its switches on one side.
         private static void Left(Facet.Control<bool> c)
         {
             var s = c.Root.Q("control");
@@ -64,23 +77,28 @@ namespace Topaz.UI.Menu
         }
 
         private static void Slider(VisualElement p, string label, float min, float max, Func<float> get, Action<float> set,
-                                   string format = "0.00", float step = 0f, Action then = null)
-            => C.Slider(p, label, Bind(get, set, then), o => { o.Min = min; o.Max = max; o.Format = format; o.Step = step; });
+                                   string format = "0.00", float step = 0f, Action then = null, string help = null)
+            => C.Slider(p, label, Bind(get, set, then), o => { o.Min = min; o.Max = max; o.Format = format; o.Step = step; o.Tooltip = help; });
 
-        private static void Whole(VisualElement p, string label, int min, int max, Func<int> get, Action<int> set)
-            => C.IntSlider(p, label, Bind(get, set), o => { o.Min = min; o.Max = max; });
+        // A share of the screen stored as 0–1, shown and typed as a percentage.
+        private static void Percent(VisualElement p, string label, Func<float> get, Action<float> set, string help = null, float min = 0f, float max = 1f)
+            => Slider(p, label, min * 100f, max * 100f, () => get() * 100f, v => set(v / 100f), "0.0'%'", help: help);
 
-        private static void Pick(VisualElement p, string label, string[] items, Func<int> get, Action<int> set, Action then = null)
-            => C.Choice(p, label, Bind(get, set, then), o => o.Items = items);
+        private static void Whole(VisualElement p, string label, int min, int max, Func<int> get, Action<int> set, string help = null)
+            => C.IntSlider(p, label, Bind(get, set), o => { o.Min = min; o.Max = max; o.Tooltip = help; });
+
+        private static void Pick(VisualElement p, string label, string[] items, Func<int> get, Action<int> set, Action then = null, string help = null)
+            => C.Choice(p, label, Bind(get, set, then), o => { o.Items = items; o.Tooltip = help; });
 
         // `or` is shown while the settings hold no colour; nothing is stored until the player picks one.
-        private static void Colour(VisualElement p, string label, Func<KvColor> get, Action<KvColor> set, Color or)
+        private static void Colour(VisualElement p, string label, Func<KvColor> get, Action<KvColor> set, Color or, string help = null)
             => C.Colour(p, label, Bind(() => get()?.ToColor() ?? or, c => set(new KvColor { R = c.r, G = c.g, B = c.b, A = c.a })),
-                        o => o.Alpha = true);
+                        o => { o.Alpha = true; o.Tooltip = help; });
 
-        private static VisualElement Page(VisualElement p, string title, Facet.Bind<bool> on = null)
+        // `about` is the line under the title: what the header's switch turns on and off, where the title does not say.
+        private static VisualElement Page(VisualElement p, string title, Facet.Bind<bool> on = null, string about = null)
         {
-            var head = C.PageHeader(p, title, on);
+            var head = C.PageHeader(p, title, on, o => o.Description = about);
             PrismLib.UI.Toolkit.Suite.AlignHeader(head.Root);
             return p;
         }
@@ -93,13 +111,25 @@ namespace Topaz.UI.Menu
             return card;
         }
 
-        // A list entry, its name lined up with the text of the rows under it.
+        // A list entry: its name starts where the text of the card's rows does and its buttons end where
+        // their controls do. Its fill is Facet's, as wide as the rows the shell fills (SuiteAdapter.BlockRows).
         private static VisualElement Item(VisualElement p, string title, string note = null)
         {
             var actions = C.Item(p, title, note);
             var s = Facet.Theme.For(p).Sizes;
-            actions.parent.style.paddingLeft = s.Line + s.Pad;
+            var row = actions.parent;
+            row.style.paddingLeft = row.style.paddingRight = s.Line + s.Pad;
+            actions.style.marginRight = -s.Gap;   // each button keeps a Gap after it, the last one too
             return actions;
+        }
+
+        // A button in a list entry that asks "Sure?" first. C.DangerButton makes a card row around it, undone here.
+        private static void ItemDanger(VisualElement actions, string text, Action confirm, string id)
+        {
+            var wrap = C.DangerButton(actions, text, confirm, o => o.Id = id).parent;
+            wrap.style.paddingLeft = wrap.style.paddingRight = 0f;
+            wrap.style.borderTopWidth = 0f;
+            wrap.style.marginRight = Facet.Theme.For(actions).Sizes.Gap;
         }
 
         // Lined up with the text of a card's rows.
@@ -111,7 +141,9 @@ namespace Topaz.UI.Menu
             t.style.marginTop = t.style.marginBottom = 4f;
         }
 
-        private static void Button(VisualElement p, string label, Action click, string button = "Open") => C.Action(p, label, button, click);
+        // `button` says what the click does ("Open folder", "Edit"), never a bare "Open".
+        private static void Button(VisualElement p, string label, Action click, string button, string help = null)
+            => C.Action(p, label, button, click, o => o.Tooltip = help);
 
         // ── fonts ────────────────────────────────────────────────────────
 
@@ -141,7 +173,12 @@ namespace Topaz.UI.Menu
             C.Live(p, () => (object)UICore.AvailableFonts, box =>
             {
                 var families = Fonts.Select(e => Family(e.Name)).Distinct().OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
-                if (families.Count == 0 && none == null) { C.Info(box, label, () => Loc.T("(none loaded)")); return; }
+                if (families.Count == 0 && none == null)
+                {
+                    Button(box, label, OpenFontPacks, "Get font packs");
+                    Note(box, "No font packs yet. Add one under Appearance › Font packs.");
+                    return;
+                }
                 if (none != null) families.Insert(0, null);
                 C.Dropdown(box, label, Facet.Bind.To(() => isNone != null && (isNone() || Fonts.Count == 0) ? null : Family(Shown(get())),
                     f => { set(f == null ? null : Entry(f, WeightOf(Shown(get())))); Fonted(); }), families, f => f == null ? Loc.T(none) : f);
@@ -155,6 +192,13 @@ namespace Topaz.UI.Menu
             });
         }
 
+        // Appearance › Font packs, from any page.
+        private static void OpenFontPacks()
+        {
+            TopazMenu.Shell.Go("appearance");
+            TopazMenu.Shell.Nav?.Push("Font packs", FontPacksPage);
+        }
+
         /// A part's own weight over its font's: shown while the family has more than one.
         private static void Weight(VisualElement p, string label, Func<string> font, Func<string> get, Action<string> set, bool heaviest = false)
         {
@@ -165,9 +209,13 @@ namespace Topaz.UI.Menu
                 if (heaviest) weights.Insert(0, FontLoader.WeightHeaviest);
                 weights.Insert(0, "");
                 C.Dropdown(box, label, Facet.Bind.To(() => weights.FirstOrDefault(w => string.Equals(w, get(), StringComparison.OrdinalIgnoreCase)) ?? "",
-                    w => { set(w); Fonted(); }), weights, w => w == "" ? Loc.T("Use Default") : w);
+                    w => { set(w); Fonted(); }), weights, w => w == "" ? Loc.T("Use Default") : WeightName(w),
+                    o => o.Tooltip = "How thick the letters are.");
             });
         }
+
+        // "Heaviest" is Topaz's word, not a face's name.
+        private static string WeightName(string w) => w == FontLoader.WeightHeaviest ? Loc.T(w) : w;
 
         private static void Fonted() { MainClass.ApplySelectedFont(); Apply(); }
 
@@ -175,7 +223,8 @@ namespace Topaz.UI.Menu
 
         private static void Gradient(VisualElement p, ColorGradient g)
         {
-            Toggle(p, "Solid", () => g.IsSolid, v => g.IsSolid = v);
+            Left(Toggle(p, "Solid", () => g.IsSolid, v => g.IsSolid = v,
+                        "On: one color. Off: a gradient that changes color as the value goes up."));
             var ramp = C.When(p, () => !g.IsSolid);
             ramp.style.paddingLeft = ramp.style.paddingRight = Facet.Theme.For(p).Sizes.Pad;
             var stops = g.Stops.Select(s => new Facet.GradientStop { Position = s.Progress, Colour = new Color(s.R, s.G, s.B, s.A) }).ToList();
@@ -194,7 +243,8 @@ namespace Topaz.UI.Menu
                     if (g.Stops.Count == 0) g.Stops.Add(new ColorStop());
                     var s = g.Stops[0]; s.R = c.r; s.G = c.g; s.B = c.b; s.A = c.a;
                 }), o => o.Alpha = true);
-            var perfect = Group(p, "Perfect color (t=1)", Bind(() => g.HasPerfectColor, v => g.HasPerfectColor = v));
+            var perfect = Group(p, "Perfect color", Bind(() => g.HasPerfectColor, v => g.HasPerfectColor = v),
+                                "A color of its own for when the value is at its very top, such as 100% accuracy.");
             C.Colour(perfect, "Color", Bind(() => new Color(g.PR, g.PG, g.PB, g.PA),
                 c => { g.PR = c.r; g.PG = c.g; g.PB = c.b; g.PA = c.a; }), o => o.Alpha = true);
         }

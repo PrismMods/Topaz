@@ -18,6 +18,8 @@ namespace Topaz.UI
 
         private static Facet.Surface _surface, _leaving;   // _leaving: closed, still fading out
         private static VisualElement _card, _list;
+        private static Label _offNote;   // under the list while an element in it is switched off
+        private const string OffHelp = "Switched off in Topaz's settings. Turn it on there to move it.";
         // The card's corner in panel points, kept for the session once the player has moved it.
         private static Vector2? _at;
         private static readonly List<Row> _rows = new List<Row>();
@@ -71,7 +73,11 @@ namespace Topaz.UI
             _list = Facet.Ui.Scroll(_card);
             _list.style.flexGrow = 0f;
             _list.style.maxHeight = ListHeight;
+            // In sight, not only a tooltip: a row that is off takes no pointer, so its own tooltip may never show.
+            _offNote = Small("Greyed-out elements are switched off in Topaz's settings. Turn them on there to move them.");
+            _offNote.style.display = DisplayStyle.None;
             Fields();
+            Hint();
             Rebuild();
             Facet.Ui.Every(_card, 50, Sync);
             Move(_surface, _card, true);
@@ -83,6 +89,7 @@ namespace Topaz.UI
             var card = _card;
             _surface = null;
             _card = _list = null;
+            _offNote = null;
             _rows.Clear();
             if (s == null) return;
             s.Visible = false;
@@ -206,48 +213,77 @@ namespace Topaz.UI
             line.style.backgroundColor = new Color(1f, 1f, 1f, 0.06f);
 
             // The element's middle, as a share of the screen from its bottom left: 50 and 50 is dead centre.
-            Number("Horizontal", "0.0'%'", h => h.Middle.x, (h, v) => h.MoveTo(new Vector2(v, h.Middle.y)), h => !h.LockX);
-            Number("Vertical", "0.0'%'", h => h.Middle.y, (h, v) => h.MoveTo(new Vector2(h.Middle.x, v)));
-            Number("Size", "0.00", h => h.GetScale(), (h, v) => h.SetScale(v), null, h => h.GetScale != null && h.SetScale != null);
-            Number("Rotation", "0'°'", h => h.GetRotation(), (h, v) => h.SetRotation(v), null, h => h.GetRotation != null && h.SetRotation != null);
+            const string where = "Where the element's middle is, as a share of the screen. 50% and 50% is the centre.";
+            Number("Horizontal", "0.0'%'", 0f, 100f, 0.1f, h => h.Middle.x, (h, v) => h.MoveTo(new Vector2(v, h.Middle.y)), h => !h.LockX, null, where);
+            Number("Vertical", "0.0'%'", 0f, 100f, 0.1f, h => h.Middle.y, (h, v) => h.MoveTo(new Vector2(h.Middle.x, v)), null, null, where);
+            Number("Size", "0.00", 0.25f, 4f, 0.01f, h => h.GetScale(), (h, v) => h.SetScale(v), null, h => h.GetScale != null && h.SetScale != null);
+            Number("Rotation", "0'°'", 0f, 360f, 1f, h => h.GetRotation(), (h, v) => h.SetRotation(v), null, h => h.GetRotation != null && h.SetRotation != null);
 
             var foot = Facet.Ui.Row(_card);
             foot.style.justifyContent = Justify.FlexEnd;
             foot.style.marginTop = Edge - Gap;
-            var reset = Facet.Ui.Btn(foot, "Reset", () => LocHandle.Selected?.ResetNow());
+            var reset = Facet.Ui.Btn(foot, "Reset this element", () => LocHandle.Selected?.ResetNow());
             reset.name = "positions-reset";
             Control(reset, 12f);
         }
 
-        // A typed value of the picked element. EditorUndo records it, like a drag, so the row itself does not.
-        private static void Number(string label, string format, Func<LocHandle, float> get, Action<LocHandle, float> set,
-                                   Func<LocHandle, bool> enabled = null, Func<LocHandle, bool> visible = null)
+        // The gestures in sight at the card's foot; the title's tooltip keeps the full list.
+        private static void Hint()
+        {
+            // One gesture pair a line: the card is too narrow for more, and a wrapped line splits "1 px".
+            Small("Drag to move · Shift: one direction").style.marginTop = Edge;
+            Small("Arrow keys: 1 px · Scroll to resize");
+            Small("Knob to rotate · Right-click to reset");
+        }
+
+        // Small muted text that starts where the card's other text does and wraps inside it.
+        private static Label Small(string text)
+        {
+            var t = Facet.Ui.Muted(_card, text);
+            t.style.fontSize = 11f;
+            t.style.whiteSpace = WhiteSpace.Normal;
+            t.style.paddingLeft = t.style.paddingRight = Inset;
+            return t;
+        }
+
+        /* A value of the picked element, dragged along its row or typed at the row's end: the same slider row as the
+           menu's and the shared layout editor's. EditorUndo records it, like a drag, so the row itself does not. */
+        private static void Number(string label, string format, float min, float max, float step, Func<LocHandle, float> get,
+                                   Action<LocHandle, float> set, Func<LocHandle, bool> enabled = null,
+                                   Func<LocHandle, bool> visible = null, string tip = null)
         {
             // The handles go before the card has faded out: until then it keeps what it last showed.
             float last = 0f;
             bool on = true, seen = true;
-            var row = Facet.Controls.Number(_card, label, Facet.Bind.To(
+            var row = Facet.Controls.Slider(_card, label, Facet.Bind.To(
                 () => { var h = LocHandle.Selected; return _surface == null ? last : last = h != null && (visible == null || visible(h)) ? get(h) : 0f; },
                 v => { var h = LocHandle.Selected; if (h != null) h.Edit(() => set(h, v)); }),
                 o =>
                 {
                     o.Id = "positions-" + label;
+                    o.Min = min; o.Max = max; o.Step = step;
                     o.Format = format;
+                    o.Tooltip = tip;
                     o.Undoable = false;
                     o.EnabledWhen = () => _surface == null ? on : on = LocHandle.Selected != null && (enabled == null || enabled(LocHandle.Selected));
                     if (visible != null) o.VisibleWhen = () => _surface == null ? seen : seen = LocHandle.Selected != null && visible(LocHandle.Selected);
                 }).Root;
             row.style.minHeight = ControlHeight;
-            row.style.marginBottom = Gap;
-            row.style.paddingLeft = Inset;
-            row.style.paddingRight = 0f;
-            var box = row.Q("unity-text-input");
-            box.style.height = ControlHeight;
-            box.style.justifyContent = Justify.Center;
-            box.style.paddingTop = box.style.paddingBottom = 0f;
-            box.style.paddingLeft = box.style.paddingRight = 8f;
+            row.style.paddingLeft = row.style.paddingRight = Inset;
             row.Q<TextField>().style.fontSize = 13f;
+            // Once it is laid out: the slider's parts exist by then.
+            Facet.Events.On(row, (GeometryChangedEvent _) => { Bar(row); row.style.marginBottom = 2f * Gap; });
         }
+
+        // An older PrismLib.UI that another mod loaded first has no SuiteRows: the row stays Facet's plain slider.
+        private static void Bar(VisualElement row)
+        {
+            try { BarImpl(row); }
+            catch (Exception) { }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void BarImpl(VisualElement row) => PrismLib.UI.Toolkit.SuiteRows.DressRow(row);
 
         /// The open layer's elements afresh, after GameUiEditor has made their handles.
         internal static void Rebuild()
@@ -295,6 +331,7 @@ namespace Topaz.UI
                     Facet.Paint.Enable(r.Button, shown);
                     Facet.Paint.Fg(r.Name, shown ? Facet.Role.Text : Facet.Role.TextMuted);
                     r.Note.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
+                    Facet.Words.Tip(r.Button, shown ? null : OffHelp);
                 }
                 if (r.Selected != selected)
                 {
@@ -303,6 +340,7 @@ namespace Topaz.UI
                     if (selected) ((ScrollView)_list).ScrollTo(r.Button);
                 }
             }
+            if (_offNote != null) _offNote.style.display = _rows.Exists(r => r.Shown == false) ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // Left of the middle until moved, and always with its title in reach.

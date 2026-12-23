@@ -16,16 +16,20 @@ namespace Topaz.UI.Menu
             Page(p, "Input");
             var c = Card(p, "Menu");
             Toggle(c, "Block game inputs while menu is open", () => S.BlockInputsWhileMenuOpen, v => S.BlockInputsWhileMenuOpen = v,
-                   then: () => { Apply(); TopazMenu.Shell.ApplyLook(); });
+                   "While this menu is open, your key presses and clicks do not reach the game.",
+                   () => { Apply(); TopazMenu.Shell.ApplyLook(); });
 
-            c = Card(p, "Key Limiter");
-            Toggle(c, "Enable", () => S.KeyLimiterEnabled, v => S.KeyLimiterEnabled = v);
-            Toggle(c, "Use Key Viewer keys (active preset)", () => S.KeyLimiterUseKvKeys, v => S.KeyLimiterUseKvKeys = v);
+            // Each feature's switch carries its name and leads the rows it owns; the card needs no title of its own.
+            c = Group(Card(p, null), "Key Limiter", Bind(() => S.KeyLimiterEnabled, v => S.KeyLimiterEnabled = v),
+                      "Only the keys you allow here reach the game while you play; every other key is ignored.");
+            Toggle(c, "Use Key Viewer keys (active preset)", () => S.KeyLimiterUseKvKeys, v => S.KeyLimiterUseKvKeys = v,
+                   "Allows exactly the keys of the key viewer preset in use, so you need no list of your own.");
             LimiterKeys(C.When(c, () => !S.KeyLimiterUseKvKeys));
 
-            c = Card(p, "Chatter Blocker");
-            Toggle(c, "Enable", () => S.ChatterBlockerEnabled, v => S.ChatterBlockerEnabled = v);
-            Whole(c, "Threshold (ms)", 1, 200, () => S.ChatterThresholdMs, v => S.ChatterThresholdMs = v);
+            c = Group(Card(p, null), "Chatter Blocker", Bind(() => S.ChatterBlockerEnabled, v => S.ChatterBlockerEnabled = v),
+                      "Ignores a second press of the same key that comes too soon after the first, as a worn key can send.");
+            Slider(c, "Threshold", 1f, 200f, () => S.ChatterThresholdMs, v => S.ChatterThresholdMs = Mathf.RoundToInt(v), "0' ms'", 1f,
+                   help: "A repeat press of a key within this time is ignored.");
         }
 
         private static bool _listening, _overStop;
@@ -87,30 +91,37 @@ namespace Topaz.UI.Menu
         private static void HideUi(VisualElement p)
         {
             Page(p, "Hide UI", Bind(() => S.HideUiEnabled, v => S.HideUiEnabled = v));
-            Toggle(Card(p, null), "Hide all UI", () => S.HideAllUI, v => S.HideAllUI = v);
+            // The header's switch is the page's master; this one picks everything over the single parts below.
+            Toggle(Card(p, null), "Hide everything", () => S.HideAllUI, v => S.HideAllUI = v,
+                   "Hides all of the game's own UI, and Topaz's overlay and key viewer too, while you play. Turn it off to pick single parts below.");
 
             // Hiding everything leaves nothing to choose below it.
             var some = C.When(p, () => !S.HideAllUI);
             var c = Card(some, "Individual");
-            Toggle(c, "Hit error meter", () => S.HideHitmeter, v => S.HideHitmeter = v);
+            Toggle(c, "Hit error meter", () => S.HideHitmeter, v => S.HideHitmeter = v,
+                   "The game's bar that marks how early or late each hit was.");
             Toggle(c, "Autoplay text", () => S.HideAutoplayText, v => S.HideAutoplayText = v);
             Toggle(c, "Autoplay icon", () => S.HideAutoplayIcon, v => S.HideAutoplayIcon = v);
             Toggle(c, "No-Fail", () => S.HideNoFail, v => S.HideNoFail = v);
             Toggle(c, "Difficulty", () => S.HideDifficulty, v => S.HideDifficulty = v);
-            Toggle(c, "Song title", () => S.HideLevelName, v => S.HideLevelName = v);
-            Toggle(c, "Beta build text", () => S.HideBetaBuild, v => S.HideBetaBuild = v);
+            Toggle(c, "Song title", () => S.HideLevelName, v => S.HideLevelName = v,
+                   "The song and artist name the game shows at the top of the screen.");
+            Toggle(c, "Beta build text", () => S.HideBetaBuild, v => S.HideBetaBuild = v,
+                   "The line with the game's version number that beta builds show in a corner.");
             Toggle(c, "Autoplay controls", () => S.HideControlsTip, v => S.HideControlsTip = v);
 
             c = Card(some, "Judgements");
             if (GameJudgements.BuiltIn)
             {
-                Pick(c, "Hide judgements", GameJudgements.PresetNames, () => GameJudgements.Hide, v => GameJudgements.Hide = v);
+                Pick(c, "Hide judgements", GameJudgements.PresetNames, () => GameJudgements.Hide, v => GameJudgements.Hide = v,
+                     help: "Which of the judgement words that pop up at each hit the game leaves out.");
                 Note(c, GameSettingNote);
             }
             // Beside the game's preset: only the kinds it leaves showing, which it can't hide one by one.
             VisualElement Under(VisualElement q, int preset) => GameJudgements.BuiltIn ? C.When(q, () => GameJudgements.Hide < preset) : q;
             var on = Group(Under(c, 5), GameJudgements.BuiltIn ? "Also hide" : "Hide judgements",
-                           Bind(() => S.HideJudgementsEnabled, v => S.HideJudgementsEnabled = v));
+                           Bind(() => S.HideJudgementsEnabled, v => S.HideJudgementsEnabled = v),
+                           "Hides the judgement words you switch on below when they pop up at a hit.");
             if (!GameJudgements.BuiltIn) Toggle(on, "All judgements", () => S.HideJudgementsAll, v => S.HideJudgementsAll = v);
             var each = GameJudgements.BuiltIn ? on : C.When(on, () => !S.HideJudgementsAll);
             Toggle(Under(each, 2), "Perfects", () => S.HideJudgementsPerfect, v => S.HideJudgementsPerfect = v);
@@ -135,7 +146,8 @@ namespace Topaz.UI.Menu
         {
             Page(p, "Layout");
             var c = Card(p, null);
-            Button(c, "Edit UI on screen", () => TopazMenu.Shell.EditLayout(GameUiEditor.Open, () => GameUiEditor.IsActive));
+            Button(c, "Edit UI on screen", () => TopazMenu.Shell.EditLayout(GameUiEditor.Open, () => GameUiEditor.IsActive), "Edit",
+                   "Closes this menu and lets you drag each part of the game's UI to where you want it.");
             C.DangerButton(c, "Reset layout to Topaz defaults", () => { GameUiLayout.ResetAllToDefaults(); Apply(); });
             C.DangerButton(c, "Reset layout to game defaults", () => { GameUiLayout.ResetAllToGame(); Apply(); });
 
@@ -152,10 +164,12 @@ namespace Topaz.UI.Menu
                 weights.Insert(0, FontLoader.WeightHeaviest);
                 C.Dropdown(box, "Title weight", Facet.Bind.To(
                     () => weights.FirstOrDefault(w => string.Equals(w, S.GameTextTitleWeight, StringComparison.OrdinalIgnoreCase)) ?? weights[0],
-                    w => { S.GameTextTitleWeight = w; Fonted(); }), weights, w => w);
+                    w => { S.GameTextTitleWeight = w; Fonted(); }), weights, WeightName, o => o.Tooltip = "How thick the letters of the song title are.");
             });
-            Slider(own, "Game text size", 0.4f, 1.5f, () => S.GameTextScale, v => S.GameTextScale = v, then: GameFontApplier.RequestResize);
-            Slider(own, "Line spacing", 0.8f, 2f, () => S.GameTextLineSpacing, v => S.GameTextLineSpacing = v, then: GameFontApplier.RequestResize);
+            Slider(own, "Game text size", 0.4f, 1.5f, () => S.GameTextScale, v => S.GameTextScale = v, then: GameFontApplier.RequestResize,
+                   help: "Makes the game's own texts, such as the countdown and the results, bigger or smaller.");
+            Slider(own, "Line spacing", 0.8f, 2f, () => S.GameTextLineSpacing, v => S.GameTextLineSpacing = v, then: GameFontApplier.RequestResize,
+                   help: "The space between the lines of a game text that has more than one line.");
             Slider(own, "Level stats size", 0.4f, 1.5f, () => S.GameStatsScale, v => S.GameStatsScale = v, then: GameFontApplier.RequestResize);
 
             c = Card(p, "Elements");
@@ -176,15 +190,17 @@ namespace Topaz.UI.Menu
             C.SubPage(c, "Error Meter", ErrorMeter);
 
             c = Card(p, "Results Screen");
-            Toggle(c, "Custom detailed results", () => S.CustomResults, v => S.CustomResults = v,
+            Button(c, "Edit results on screen", () => TopazMenu.Shell.EditLayout(GameUiEditor.OpenResults, () => GameUiEditor.IsActive), "Edit",
+                   "Closes this menu and lets you drag each part of the results screen to where you want it.");
+            foreach (var e in Elements) if (GameUiLayout.IsResultsKey(e.Key)) Element(c, e.Key, e.Label, e.Text);
+            // Last in the card: its switch leads the fields it owns, like the element switches above it.
+            var fields = Group(c, "Custom detailed results", Bind(() => S.CustomResults, v => S.CustomResults = v),
                 "Custom detailed results replaces the game's single block\n"
                 + "with one placeable field each.\n"
                 + "It follows the game's own \"detailed results\" setting:\n"
                 + "with that off, neither is shown.");
-            Button(c, "Edit results on screen", () => TopazMenu.Shell.EditLayout(GameUiEditor.OpenResults, () => GameUiEditor.IsActive));
-            Slider(c, "Field spacing", 60f, 900f, () => S.ResultsFieldWidth, v => S.ResultsFieldWidth = v, "0", 5f);
-            foreach (var e in Elements) if (GameUiLayout.IsResultsKey(e.Key)) Element(c, e.Key, e.Label, e.Text);
-            var fields = C.When(c, () => S.CustomResults);
+            Slider(fields, "Field spacing", 60f, 900f, () => S.ResultsFieldWidth, v => S.ResultsFieldWidth = v, "0", 5f,
+                   help: "How far apart a field's name and its number sit.");
             foreach (var def in ResultsFields.All)
             {
                 var d = def;
@@ -201,8 +217,8 @@ namespace Topaz.UI.Menu
             {
                 var c = Card(b, null);
                 // Canvas units: a 1920×1080 canvas with room to push a piece off it.
-                Slider(c, "Position X", -1500f, 1500f, () => get()?.OffX ?? 0f, v => make().OffX = v, "0", then: moved);
-                Slider(c, "Position Y", -1500f, 1500f, () => get()?.OffY ?? 0f, v => make().OffY = v, "0", then: moved);
+                Slider(c, "Horizontal position", -1500f, 1500f, () => get()?.OffX ?? 0f, v => make().OffX = v, "0", then: moved, help: OffsetXHelp);
+                Slider(c, "Vertical position", -1500f, 1500f, () => get()?.OffY ?? 0f, v => make().OffY = v, "0", then: moved, help: OffsetYHelp);
                 Slider(c, "Scale", 0.1f, 5f, () => get()?.Scale ?? 1f, v => make().Scale = v, then: moved);
                 Slider(c, "Rotation", 0f, 360f, () => get()?.Rotation ?? 0f, v => make().Rotation = v, "0", 1f, moved);
                 if (text)
@@ -212,8 +228,11 @@ namespace Topaz.UI.Menu
                          v => make().Align = v, () => { moved(); Apply(); });
                 }
                 C.DangerButton(c, "Reset to default", () => { GameUiLayout.ResetToDefault(key); Apply(); });
-            });
+            }, "Switch it off to hide this part of the game's UI. The arrow opens its position, size and rotation.");
         }
+
+        private const string OffsetXHelp = "Moves it left or right from where the game puts it; 0 leaves it there.";
+        private const string OffsetYHelp = "Moves it up or down from where the game puts it; 0 leaves it there.";
 
         private static void GameWeight(VisualElement p, string key)
         {
@@ -230,10 +249,11 @@ namespace Topaz.UI.Menu
             Action moved = () => Overlay.Instance?.ApplyLevelNameTransform();
             var c = Card(b, null);
             // Dead while the game keeps its own font: the title follows that.
-            if (S.GameTextUseOverlayFont) Toggle(c, "Use overlay font", () => S.LevelNameUseOverlayFont, v => S.LevelNameUseOverlayFont = v);
+            if (S.GameTextUseOverlayFont) Toggle(c, "Use overlay font", () => S.LevelNameUseOverlayFont, v => S.LevelNameUseOverlayFont = v,
+                                                 "Draws the song title in the overlay's font instead of the game text's font.");
             else Note(c, "Game text uses the game's own font, and the song title follows it.");
-            Slider(c, "Position X", -500f, 500f, () => S.LevelNameX, v => S.LevelNameX = v, "0", 1f, moved);
-            Slider(c, "Position Y", -500f, 500f, () => S.LevelNameY, v => S.LevelNameY = v, "0", 1f, moved);
+            Slider(c, "Horizontal position", -500f, 500f, () => S.LevelNameX, v => S.LevelNameX = v, "0", 1f, moved, OffsetXHelp);
+            Slider(c, "Vertical position", -500f, 500f, () => S.LevelNameY, v => S.LevelNameY = v, "0", 1f, moved, OffsetYHelp);
             Slider(c, "Scale", 0.1f, 3f, () => S.LevelNameScale, v => S.LevelNameScale = v, then: moved);
             GameWeight(c, "levelname");
         }
@@ -241,11 +261,12 @@ namespace Topaz.UI.Menu
         private static void ErrorMeter(VisualElement b)
         {
             var c = Card(b, null);
-            Toggle(c, "Override position", () => S.GameErrorMeterOverride, v => S.GameErrorMeterOverride = v);
-            // Past 0–1, so the meter can be pushed off the screen.
-            Slider(c, "Position X", -0.5f, 1.5f, () => S.GameErrorMeterX, v => S.GameErrorMeterX = v);
-            Slider(c, "Position Y", -0.5f, 1.5f, () => S.GameErrorMeterY, v => S.GameErrorMeterY = v);
-            Slider(c, "Scale", 0.1f, 5f, () => S.GameErrorMeterScale, v => S.GameErrorMeterScale = v);
+            var on = Group(c, "Override position", Bind(() => S.GameErrorMeterOverride, v => S.GameErrorMeterOverride = v),
+                           "Puts the game's hit error meter where you set it below instead of where the game puts it.");
+            // Past 0–100%, so the meter can be pushed off the screen.
+            Percent(on, "Horizontal position", () => S.GameErrorMeterX, v => S.GameErrorMeterX = v, AcrossHelp, -0.5f, 1.5f);
+            Percent(on, "Vertical position", () => S.GameErrorMeterY, v => S.GameErrorMeterY = v, UpHelp, -0.5f, 1.5f);
+            Slider(on, "Scale", 0.1f, 5f, () => S.GameErrorMeterScale, v => S.GameErrorMeterScale = v);
             C.DangerButton(c, "Reset to default", () => { GameUiLayout.ResetMeter(); Apply(); });
         }
 
@@ -256,11 +277,12 @@ namespace Topaz.UI.Menu
             Func<float?, float, float> or = (v, def) => v.HasValue && !float.IsNaN(v.Value) ? v.Value : def;
             var c = Card(b, null);
             C.Text(c, "Label", Bind(() => get()?.Label ?? "", v => make().Label = v));
-            Slider(c, "X", 0f, 1f, () => or(get()?.X, d.X), v => make().X = v);
-            Slider(c, "Y", 0f, 1f, () => or(get()?.Y, d.Y), v => make().Y = v);
+            Percent(c, "Horizontal position", () => or(get()?.X, d.X), v => make().X = v, AcrossHelp);
+            Percent(c, "Vertical position", () => or(get()?.Y, d.Y), v => make().Y = v, UpHelp);
             Slider(c, "Scale", 0.25f, 4f, () => get()?.Scale ?? 1f, v => make().Scale = v);
             Slider(c, "Rotation", 0f, 360f, () => get()?.Rotation ?? 0f, v => make().Rotation = v, "0", 1f);
-            Slider(c, "Spacing (0 = default)", 0f, 900f, () => get()?.Width ?? 0f, v => make().Width = v, "0", 5f);
+            Slider(c, "Spacing (0 = default)", 0f, 900f, () => get()?.Width ?? 0f, v => make().Width = v, "0", 5f,
+                   help: "How far apart this field's name and number sit; 0 uses Field spacing from the Results Screen card.");
             Pick(c, "Label align", Aligns, () => get()?.LabelAlign ?? 0, v => make().LabelAlign = v);
             Pick(c, "Value align", Aligns, () => get()?.ValueAlign ?? 2, v => make().ValueAlign = v);
             c = Card(b, "Color");

@@ -55,6 +55,7 @@ namespace Topaz.UI.Menu
             Game = Make(Box(1, 1, 6, 6, 1.5f, 1.5f), Box(9, 1, 6, 6, 1.5f, 1.5f), Box(1, 9, 6, 6, 1.5f, 1.5f), Box(9, 9, 6, 6, 1.5f)),
             Prefs = Make(Gear()),
             Misc = Make(Box(1, 6.5f, 3, 3, 1.5f), Box(6.5f, 6.5f, 3, 3, 1.5f), Box(12, 6.5f, 3, 3, 1.5f)),
+            Updates = Make(Stroke(8, 1.8f, 8, 10.2f), Stroke(4.6f, 6.8f, 8, 10.2f), Stroke(11.4f, 6.8f, 8, 10.2f), Stroke(2.2f, 14, 13.8f, 14)),
             Sliders = Make(Box(1, 3.3f, 14, 1.5f, .7f), Box(4, 2, 4, 4, 2), Box(1, 11.3f, 14, 1.5f, .7f), Box(9, 10, 4, 4, 2)),
             Move = Make(Stroke(8, 1.5f, 8, 14.5f), Stroke(1.5f, 8, 14.5f, 8),
                         Stroke(6, 3.5f, 8, 1.5f), Stroke(10, 3.5f, 8, 1.5f), Stroke(6, 12.5f, 8, 14.5f), Stroke(10, 12.5f, 8, 14.5f),

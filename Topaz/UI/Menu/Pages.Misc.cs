@@ -14,19 +14,31 @@ namespace Topaz.UI.Menu
         private static void Appearance(VisualElement p)
         {
             Page(p, "Appearance");
-            var c = Card(p, "Language");
+            var shell = TopazMenu.Shell;
+            // "Menu", not "Language": the card holds this menu's language, size and hotkey.
+            var c = Card(p, "Menu");
             // A force reload rebuilds every panel, and relabels this one, in the new language.
             C.Dropdown(c, "Language", Bind(() => Mathf.Clamp(S.PanelLanguage, 0, 2), v => S.PanelLanguage = v,
-                       () => { Apply(); MainClass.RequestForceReload(); }), o => o.Items = new[] { "Follow game", "English", "한국어" });
-            TopazMenu.Shell.ScaleRow(c, "UI scale", Bind(() => S.UiScale, UICore.ApplyScale), 0.5f, 2f, 0.05f);
+                       () => { Apply(); MainClass.RequestForceReload(); }), o =>
+            {
+                o.Items = new[] { "Follow game", "English", "한국어" };
+                o.Tooltip = "The language of Topaz's menus. Follow game uses the language the game is set to.";
+            });
+            Facet.Words.Tip(shell.ScaleRow(c, "UI scale", Bind(() => S.UiScale, UICore.ApplyScale), 0.5f, 2f, 0.05f).Root,
+                            "Makes this menu bigger or smaller. Press Apply to use the size you picked.");
+            // Once the Settings page's only rows.
+            C.Info(c, "Hotkey", () => "Alt+T", (Action<Facet.ControlOptions>)(o => o.Tooltip = "The keys that open and close this menu."));
+            if (PrismBridge.Available) shell.PrismLinkRow(c, PrismBridge.ToggleSettings, () => PrismBridge.Available);
 
             c = Card(p, "Accent");
             C.Colour(c, "Accent color", Bind(() => new Color(S.UiAccentR, S.UiAccentG, S.UiAccentB, 1f),
-                     UICore.ApplyAccent, () => { Apply(); TopazMenu.Dress(); }));
-            Toggle(c, "Apply accent as theme color", () => S.AccentAsTheme, v => S.AccentAsTheme = v);
+                     UICore.ApplyAccent, () => { Apply(); TopazMenu.Dress(); }), o => o.Tooltip = "The highlight color of Topaz's menus.");
+            Toggle(c, "Apply accent as theme color", () => S.AccentAsTheme, v => S.AccentAsTheme = v,
+                   "Also uses the accent color outside the menu, for the key viewer's rain.");
 
             c = Card(p, "Font");
-            Toggle(c, "Include system fonts", () => S.IncludeSystemFonts, v => S.IncludeSystemFonts = v, then: () => { Apply(); MainClass.RequestForceReload(); });
+            Toggle(c, "Include system fonts", () => S.IncludeSystemFonts, v => S.IncludeSystemFonts = v,
+                   "Also lists the fonts installed on your computer in every font dropdown.", () => { Apply(); MainClass.RequestForceReload(); });
             C.SubPage(c, "Font packs", FontPacksPage);
 
             ProfileList(Card(p, "Profiles"));
@@ -43,9 +55,10 @@ namespace Topaz.UI.Menu
                 {
                     string n = name;
                     var row = Item(box, n);
+                    // The one in use has nothing to load.
                     if (S.ActiveProfile == n) C.MarkActive(row, Loc.T("Active"));
-                    Facet.Ui.Btn(row, "Load", () => Profiled(Profiles.Load(n, out string e), e, reload: true));
-                    if (!Profiles.IsBuiltIn(n)) C.Hook(Facet.Ui.Btn(row, "Delete", () => Profiled(Profiles.Delete(n, out string e), e)), o => o.Id = "delete-" + n);
+                    else Facet.Ui.Btn(row, "Load", () => Profiled(Profiles.Load(n, out string e), e, reload: true));
+                    if (!Profiles.IsBuiltIn(n)) ItemDanger(row, "Delete", () => Profiled(Profiles.Delete(n, out string e), e), "delete-" + n);
                 }
                 if (_profileError != null) Note(box, _profileError);
             });
@@ -57,7 +70,7 @@ namespace Topaz.UI.Menu
                 Profiled(ok, e);
             }, "Save");
             Button(c, "Rescan profiles folder", () => _profiles++, "Rescan");
-            Button(c, "Open profiles folder", () => OsShell.OpenFolder(Profiles.ProfilesDir()));
+            Button(c, "Profiles folder", () => OsShell.OpenFolder(Profiles.ProfilesDir()), "Open folder");
         }
 
         private static void Profiled(bool ok, string error, bool reload = false)
@@ -97,7 +110,7 @@ namespace Topaz.UI.Menu
                 }
             });
             Button(c, "Refresh list", FontPacks.Refresh, "Refresh");
-            Button(c, "Open Fonts folder", () => OsShell.OpenFolder(FontPacks.FontsDir));
+            Button(c, "Fonts folder", () => OsShell.OpenFolder(FontPacks.FontsDir), "Open folder");
         }
 
         // ── Misc ─────────────────────────────────────────────────────────
@@ -106,17 +119,21 @@ namespace Topaz.UI.Menu
         {
             Page(p, "Tweaks");
             var c = Card(p, "Custom levels");
-            Slider(c, "Preview volume %", 0f, 100f, () => S.ClsPreviewVolume * 100f, v => S.ClsPreviewVolume = v / 100f, "0", 1f,
-                   () => { Tweaks.ApplyClsPreviewVolume(); Apply(); });
+            Slider(c, "Preview volume", 0f, 100f, () => S.ClsPreviewVolume * 100f, v => S.ClsPreviewVolume = v / 100f, "0'%'", 1f,
+                   () => { Tweaks.ApplyClsPreviewVolume(); Apply(); }, "How loud a song plays when you pick its level in the custom level list.");
             c = Card(p, "Gameplay");
-            Toggle(c, "Hide planet orbit rings", () => S.HidePlanetRings, v => S.HidePlanetRings = v);
+            Toggle(c, "Hide planet orbit rings", () => S.HidePlanetRings, v => S.HidePlanetRings = v,
+                   "Hides the thin circle the game draws where the planets orbit.");
             Action recolour = () => { PlanetColors.Refresh(); Apply(); };
-            var colours = Group(c, "Custom planet colors", Bind(() => S.PlanetColorsEnabled, v => S.PlanetColorsEnabled = v, recolour));
+            // A card of its own: its leading switches do not stand beside the plain one above.
+            var colours = Group(Card(p, null), "Custom planet colors", Bind(() => S.PlanetColorsEnabled, v => S.PlanetColorsEnabled = v, recolour),
+                                "Paints the two planets in colors you pick instead of the game's.");
             Action<VisualElement, string, Func<KvColor>, Action<KvColor>> pick = (at, label, get, set) =>
                 C.Colour(at, label, Bind(() => get().ToColor(), v => set(new KvColor { R = v.r, G = v.g, B = v.b, A = 1f }), recolour));
             pick(colours, "Fire planet", () => S.PlanetFireColor, v => S.PlanetFireColor = v);
             pick(colours, "Ice planet", () => S.PlanetIceColor, v => S.PlanetIceColor = v);
-            var parts = Group(colours, "Separate tail and ring colors", Bind(() => S.PlanetPartColors, v => S.PlanetPartColors = v, recolour));
+            var parts = Group(colours, "Separate tail and ring colors", Bind(() => S.PlanetPartColors, v => S.PlanetPartColors = v, recolour),
+                              "Lets the tail and the ring of each planet have a color of their own.");
             pick(parts, "Fire tail", () => S.PlanetFireTailColor, v => S.PlanetFireTailColor = v);
             pick(parts, "Fire ring", () => S.PlanetFireRingColor, v => S.PlanetFireRingColor = v);
             pick(parts, "Ice tail", () => S.PlanetIceTailColor, v => S.PlanetIceTailColor = v);
@@ -133,16 +150,19 @@ namespace Topaz.UI.Menu
             var on = Group(c, "Slow the countdown", Bind(() => S.CountdownSlowdown, v => S.CountdownSlowdown = v,
                                    () => { Countdown.OnSettingChanged(); Apply(); }));
             Slider(on, "Minimum tempo", 100f, 1000f, () => S.CountdownMinBpm,
-                   v => { S.CountdownMinBpm = v; if (S.CountdownMaxBpm < v) S.CountdownMaxBpm = v; }, "0", 10f);
-            Slider(on, "Maximum tempo", 100f, 1000f, () => S.CountdownMaxBpm, v => S.CountdownMaxBpm = Mathf.Max(v, S.CountdownMinBpm), "0", 10f);
+                   v => { S.CountdownMinBpm = v; if (S.CountdownMaxBpm < v) S.CountdownMaxBpm = v; }, "0' BPM'", 10f,
+                   help: "The countdown's ticks are kept at or above this tempo.");
+            Slider(on, "Maximum tempo", 100f, 1000f, () => S.CountdownMaxBpm, v => S.CountdownMaxBpm = Mathf.Max(v, S.CountdownMinBpm), "0' BPM'", 10f,
+                   help: "The countdown's ticks are kept at or below this tempo.");
         }
 
         private static readonly string[] Channels = { "Stable", "Beta", "Alpha" };   // stored in English
 
-        private static void Misc(VisualElement p)
+        // A rail page of its own, as in Sapphire.
+        private static void UpdatesPage(VisualElement p)
         {
-            Page(p, "Misc");
-            var c = Card(p, "Updates");
+            Page(p, "Updates");
+            var c = Card(p, null);
             C.Info(c, "Installed", () => UpdateChecker.InstalledVersion);
             C.Info(c, "Status", Topaz.UI.Pages.PageMisc.StatusLine);
             C.Choice(c, "Build channel", Bind(() => (int)UpdateChecker.Channel, v => S.UpdateChannel = Channels[v],
@@ -157,15 +177,21 @@ namespace Topaz.UI.Menu
                 string act = Topaz.UI.Pages.PageMisc.ActionLabel();
                 if (act != null) Button(box, act, UpdateChecker.InstallLatest, "Install");
             });
-            Button(c, "Open releases page", () => Application.OpenURL(UpdateChecker.ReleasesPage));
+            Button(c, "Releases page", () => Application.OpenURL(UpdateChecker.ReleasesPage), "Open in browser",
+                   "Opens the web page that lists every Topaz version and what changed in it.");
+        }
 
-            c = Card(p, "Optimizations");
-            SwitchPage(c, "Optimizations", Bind(() => S.OptimizationsEnabled, v => S.OptimizationsEnabled = v), Optimizations);
+        private static void Misc(VisualElement p)
+        {
+            Page(p, "Performance & Debug");
+            var c = Card(p, "Optimizations");
+            SwitchPage(c, "Optimizations", Bind(() => S.OptimizationsEnabled, v => S.OptimizationsEnabled = v), Optimizations,
+                       "Speed and memory fixes for the game. The arrow lists them, each with a switch of its own.");
             C.Info(c, "RAM savings (last scene load)", () => MainClass.LastUnloadSavingsBytes < 0 ? "—"
                 : (MainClass.LastUnloadSavingsBytes / (1024f * 1024f)).ToString("+0.00;-0.00;0.00") + " MB");
 
             c = Card(p, "Debug");
-            Button(c, "View log", PrismBridge.ToggleDebug);
+            Button(c, "Topaz log", PrismBridge.ToggleDebug, "View log", "Shows or hides the window with what Topaz has written to its log.");
             // A real reload from the DLL on disk, unlike Force reload below (a font rescan).
             C.Action(c, "Reload Topaz", "Reload", () =>
             {
@@ -173,7 +199,8 @@ namespace Topaz.UI.Menu
                 if (_reloadNote == null) TopazMenu.Hide();
             }, o => o.Tooltip = "Loads Topaz again from its files, so a new version runs without restarting the game.");
             C.Live(c, () => _reloadNote ?? "", q => { if (!string.IsNullOrEmpty(_reloadNote)) Note(q, _reloadNote); });
-            var dev = Group(c, "Debug mode", Bind(() => S.DebugMode, v => S.DebugMode = v));
+            var dev = Group(c, "Debug mode", Bind(() => S.DebugMode, v => S.DebugMode = v),
+                            "Shows tools for finding problems. You only need them when a developer asks you to use them.", hide: true);
             Button(dev, "Force reload", MainClass.RequestForceReload, "Reload");
             C.Text(dev, "Filter", Facet.Bind.To(() => GameProbe.Filter, v => { GameProbe.Filter = v ?? ""; if (GameFontApplier.DiagEnabled) TraceFilter(); }));
             Button(dev, "Dump texts", GameProbe.DumpTexts, "Dump");
@@ -217,17 +244,6 @@ namespace Topaz.UI.Menu
                    "Drops bloom to its cheaper path. Visibly softer glow — off by default.");
             Toggle(c, "Render All Hit Sounds", () => S.OptRenderAllHitSounds, v => { S.OptRenderAllHitSounds = v; if (!v) HitSoundRenderer.StopAll("setting off"); },
                    "Pre-mixes hit sounds on a background thread instead of scheduling one voice each. Experimental — check timing by ear.");
-        }
-
-        // ── Settings ─────────────────────────────────────────────────────
-
-        private static void MenuSettings(VisualElement p)
-        {
-            var shell = TopazMenu.Shell;
-            Page(p, "Settings");
-            var c = shell.SettingsCard(p, "Menu");
-            C.Info(c, "Hotkey", () => "Alt+T");
-            if (PrismBridge.Available) shell.PrismLinkRow(c, PrismBridge.ToggleSettings, () => PrismBridge.Available);
         }
     }
 }
