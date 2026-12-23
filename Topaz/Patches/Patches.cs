@@ -613,16 +613,17 @@ namespace Topaz
             }
         }
 
-        // Tweaks tab: hide the dotted orbit ring. Nothing in the game writes line.enabled,
-        // so one write per frame owns it — and it re-applies itself across level reloads,
-        // retries and live toggling without any apply hook.
+        /* Tweaks tab: hide the dotted orbit ring, re-applied every frame so reloads, retries and
+           live toggling need no apply hook. Through forceRenderingOff, not line.enabled: the game
+           hides and shows the ring with enabled itself (PlanetRenderer.Destroy and Revive), and
+           writing true there each frame brought the ring back in the editor after a play-test. */
         [HarmonyPatch(typeof(scrRing), "Update")]
         private static class RingUpdatePatch
         {
             public static void Postfix(scrRing __instance)
             {
                 var line = GameCompat.RingLine(__instance);
-                if (line != null) line.enabled = !MainClass.Settings.HidePlanetRings;
+                if (line != null) line.forceRenderingOff = MainClass.Settings.HidePlanetRings;
             }
         }
 

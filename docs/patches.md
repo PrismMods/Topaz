@@ -29,7 +29,7 @@
 | `scnEditor.SwitchToEditMode` | Postfix | `ShowOrHideElements()` |
 | `scnEditor.LateUpdate` | Postfix | `EditorLateUpdateShowHudPatch` — re-enables the HUD canvas while `GameUiEditor.IsActive` (the editor force-disables it outside play mode) |
 | `OttoButtonController.Update` | Postfix | Hides Otto debug button (`HideAllUI`) |
-| `scrRing.Update` | Postfix | `line.enabled = !HidePlanetRings` — hides the dotted orbit ring. The game never writes `line.enabled`, so this one write owns it and re-applies across reloads/retries with no apply hook |
+| `scrRing.Update` | Postfix | `line.forceRenderingOff = HidePlanetRings` — hides the dotted orbit ring, re-applied every frame so reloads, retries and live toggling need no apply hook. Not `line.enabled`: the game shows and hides the ring with that itself (`PlanetRenderer.Revive` / `Destroy`, the same `LineRenderer` as `PlanetRenderer.ring`), and writing `true` there each frame brought the ring back in the editor after a play-test. Self-test group `editor-rings` |
 | `PreviewSongPlayer.<FadePreview>b__13_1` | Postfix | CLS preview-volume — rescales the fade envelope's volume writes toward `ClsPreviewVolume` (resolved via `TargetMethod`) |
 | `RDInput.GetMain(ButtonState)` | Postfix | Key Limiter — clamps press count to allowed-key count when state=WentDown; zeroes it entirely while the Topaz menu is open |
 | `RDInput.WentDown(KeyCode)` / `RDInput.IsDown(KeyCode)` | Postfix | Menu input block — raw shortcut-key reads return false while the menu is open |
