@@ -7,7 +7,7 @@ namespace Topaz
 {
     internal static partial class TopazSelfTest
     {
-        // The layout editor's arrow-key step: one screen pixel, and one undo step.
+        // The layout editor's arrow-key step: one screen pixel a press, and one undo step a press or hold.
         private static IEnumerator LayoutNudge()
         {
             GameUiEditor.Open();
@@ -35,6 +35,21 @@ namespace Topaz
                 yield return null;
                 Vector2 back = h.ScreenCenter() - before;
                 Check("layout-nudge.undo", back.magnitude < 0.1f, h.Label + " off by " + back.ToString("0.00"));
+
+                // A held key: the press, then repeats. All of it is one undo step.
+                h.Nudge(Vector2.right);
+                for (int i = 0; i < 3; i++) h.HoldStep(Vector2.right);
+                LocHandle.EndHold();
+                yield return null;
+                yield return null;
+                moved = h.ScreenCenter() - before;
+                Check("layout-nudge.hold", Mathf.Abs(moved.x - 4f) < 0.2f && Mathf.Abs(moved.y) < 0.1f,
+                    h.Label + " moved " + moved.ToString("0.00"));
+                Facet.History.Undo();
+                yield return null;
+                yield return null;
+                back = h.ScreenCenter() - before;
+                Check("layout-nudge.hold-undo", back.magnitude < 0.1f, h.Label + " off by " + back.ToString("0.00"));
             }
             GameUiEditor.Close();
             yield return null;

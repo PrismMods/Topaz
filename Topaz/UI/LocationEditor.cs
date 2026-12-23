@@ -500,14 +500,45 @@ namespace Topaz.UI
             DragBy?.Invoke(new Vector2(LockX ? 0f : d.x * Screen.width / 100f, d.y * Screen.height / 100f));
         }
 
-        // Arrow keys move the picked element one screen pixel a press.
+        /* Arrow keys move the picked element one screen pixel a press; held, the step repeats after
+           a pause. A hold is one undo step, recorded by its press, and its repeats skip the full
+           apply chain until the key is let go, as a drag's moves do. */
+        private const float RepeatDelay = 0.4f, RepeatEvery = 0.05f;
+        private static float _repeatAt;
+        private static bool _held;
+
         private void NudgeKeys()
         {
-            if (Facet.Input.TextFocused) return;   // the arrows belong to the value being typed
-            Vector2 d = PrismLib.UI.Toolkit.InputGate.Exempt(() => new Vector2(
-                (Input.GetKeyDown(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKeyDown(KeyCode.LeftArrow) ? 1f : 0f),
-                (Input.GetKeyDown(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKeyDown(KeyCode.DownArrow) ? 1f : 0f)));
-            if (d != Vector2.zero) Nudge(d);
+            if (Facet.Input.TextFocused) { EndHold(); return; }   // the arrows belong to the value being typed
+            Vector2 down = default, held = default;
+            PrismLib.UI.Toolkit.InputGate.Exempt(() => { down = Arrows(Input.GetKeyDown); held = Arrows(Input.GetKey); });
+            if (down != Vector2.zero)
+            {
+                EndHold();
+                Nudge(down);
+                _repeatAt = Time.unscaledTime + RepeatDelay;
+            }
+            else if (held == Vector2.zero) EndHold();
+            else if (Time.unscaledTime >= _repeatAt)
+            {
+                _repeatAt = Time.unscaledTime + RepeatEvery;
+                HoldStep(held);
+            }
+        }
+
+        private static Vector2 Arrows(Func<KeyCode, bool> read) => new Vector2(
+            (read(KeyCode.RightArrow) ? 1f : 0f) - (read(KeyCode.LeftArrow) ? 1f : 0f),
+            (read(KeyCode.UpArrow) ? 1f : 0f) - (read(KeyCode.DownArrow) ? 1f : 0f));
+
+        /// A repeat of the press before it: the same move, inside that press's undo step.
+        internal void HoldStep(Vector2 px) { if (Step(px)) _held = true; }
+
+        /// Ends a hold: its repeats go through the full apply chain once.
+        internal static void EndHold()
+        {
+            if (!_held) return;
+            _held = false;
+            UICore.OnSettingsChanged?.Invoke();
         }
 
         /* The editor leaves game input open (the gate would take Shift and the wheel from the handles),
@@ -535,7 +566,16 @@ namespace Topaz.UI
         {
             if (LockX) px.x = 0f;
             if (px == Vector2.zero || DragBy == null) return;
-            Edit(() => { BeginDragCapture?.Invoke(); DragBy(px); });
+            Edit(() => Step(px));
+        }
+
+        private bool Step(Vector2 px)
+        {
+            if (LockX) px.x = 0f;
+            if (px == Vector2.zero || DragBy == null) return false;
+            BeginDragCapture?.Invoke();
+            DragBy(px);
+            return true;
         }
 
         internal void ResetNow() { if (ResetTarget != null) Edit(ResetTarget); }
