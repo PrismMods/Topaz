@@ -218,6 +218,8 @@ The `0xE1`/`0xE5` codes were confirmed via diagnostic logging. Earlier guesses b
 | `HidePlanetRings` | `false` | **Tweaks tab.** Hides the dotted circle `scrRing` draws around each planet (everywhere rings render: gameplay, editor play-test, level-select previews) |
 | `PlanetColorsEnabled` | `false` | **Tweaks tab.** Shows the fire and ice planets in the two colours below instead of the game's own choice (planet, tail, title logo, pause menu planets). The game's saved colour is untouched and returns when this is off |
 | `PlanetFireColor` / `PlanetIceColor` | red / blue (`KvColor`) | **Tweaks tab.** The two colours; alpha is ignored |
+| `PlanetPartColors` | `false` | **Tweaks tab.** Under the switch above: gives each planet's tail and ring a colour of its own. Off, both take the planet's colour, as in the game |
+| `PlanetFireTailColor` / `PlanetFireRingColor` / `PlanetIceTailColor` / `PlanetIceRingColor` | the planet defaults (`KvColor`) | **Tweaks tab.** Those four colours; alpha is ignored (the ring is always drawn at 40%) |
 | `AutoplayPauseEnabled` | `false` | **Tweaks tab.** Whether the editor's play-mode autoplay pause fires at all. When off, `Tweaks.AutoPauseKeyCode()` returns `KeyCode.None` (never matches) |
 | `AutoplayPauseKey` | `Space` | **Tweaks tab.** Key that pauses/resumes autoplay while play-testing in the editor. Injected into `scnEditor.Update` by a transpiler (see below), so it's rebindable — the game otherwise hardcodes Space |
 

@@ -36,4 +36,23 @@ namespace Topaz
                 system.LoadPlanetColors(0);
         }
     }
+
+    /* The tail and the ring in colours of their own. The game paints both from the planet's colour
+       whenever it loads one (PlanetRenderer.LoadPlanetColor), so they are repainted right after;
+       with the option off that load alone puts them back. */
+    [HarmonyPatch(typeof(PlanetRenderer), "LoadPlanetColor")]
+    internal static class PlanetPartColors
+    {
+        public static void Postfix(PlanetRenderer __instance, bool __0)
+        {
+            var s = MainClass.Settings;
+            if (s == null || !s.PlanetColorsEnabled || !s.PlanetPartColors || !MainClass.FeaturesOn) return;
+            if (__instance.objectDecoration != null) return;   // a planet-shaped decoration keeps the level's colours
+            KvColor tail = __0 ? s.PlanetFireTailColor : s.PlanetIceTailColor;
+            KvColor ring = __0 ? s.PlanetFireRingColor : s.PlanetIceRingColor;
+            if (tail != null) __instance.SetTailColor(new Color(tail.R, tail.G, tail.B, 1f));
+            // As the game's own SetRingColor (private) does: the colour at 40% alpha.
+            if (ring != null && __instance.ringComp != null) __instance.ringComp.color = new Color(ring.R, ring.G, ring.B, 0.4f);
+        }
+    }
 }

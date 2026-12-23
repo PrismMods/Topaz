@@ -26,13 +26,33 @@ namespace Topaz
             {
                 Color shown = system.planetRed.planetRenderer.GetPlanetColor();
                 Check("planet-colors.on-planet", Near(shown, fire), shown.ToString());
+
+                // Tail and ring in their own colours, then back to the planet's.
+                var pr = system.planetRed.planetRenderer;
+                Color tailBefore = pr.GetTailColor();
+                var ring = new Color(0.9f, 0.1f, 0.8f, 1f);
+                s.PlanetFireRingColor = new KvColor { R = ring.r, G = ring.g, B = ring.b, A = 1f };
+                s.PlanetFireTailColor = new KvColor { R = 1f, G = 1f, B = 0f, A = 1f };
+                s.PlanetPartColors = true;
+                PlanetColors.Refresh();
+                yield return null;
+                Check("planet-colors.ring", Near(pr.ringComp.color, ring), pr.ringComp.color.ToString());
+                Check("planet-colors.tail", !Near(pr.GetTailColor(), tailBefore) && pr.GetTailColor().b < pr.GetTailColor().r * 0.5f,
+                    pr.GetTailColor().ToString());
+                Check("planet-colors.body-kept", Near(pr.GetPlanetColor(), fire), pr.GetPlanetColor().ToString());
+                s.PlanetPartColors = false;
+                PlanetColors.Refresh();
+                yield return null;
+                Check("planet-colors.parts-off", Near(pr.ringComp.color, fire) && Near(pr.GetTailColor(), tailBefore),
+                    pr.ringComp.color + " " + pr.GetTailColor());
+
                 s.PlanetColorsEnabled = false;
                 PlanetColors.Refresh();
                 yield return null;
                 Check("planet-colors.off", Near(Persistence.GetPlayerColor(true).ToRealColor(), own)
                     && !Near(system.planetRed.planetRenderer.GetPlanetColor(), fire));
             }
-            s.PlanetColorsEnabled = false;
+            s.PlanetColorsEnabled = s.PlanetPartColors = false;
             PlanetColors.Refresh();
         }
 

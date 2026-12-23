@@ -174,6 +174,12 @@ namespace Topaz
         public bool PlanetColorsEnabled = false;
         public KvColor PlanetFireColor = new KvColor { R = 1f, G = 0.25f, B = 0.2f, A = 1f };
         public KvColor PlanetIceColor = new KvColor { R = 0.2f, G = 0.45f, B = 1f, A = 1f };
+        // Off: tail and ring take the planet's colour, as in the game.
+        public bool PlanetPartColors = false;
+        public KvColor PlanetFireTailColor = new KvColor { R = 1f, G = 0.25f, B = 0.2f, A = 1f };
+        public KvColor PlanetFireRingColor = new KvColor { R = 1f, G = 0.25f, B = 0.2f, A = 1f };
+        public KvColor PlanetIceTailColor = new KvColor { R = 0.2f, G = 0.45f, B = 1f, A = 1f };
+        public KvColor PlanetIceRingColor = new KvColor { R = 0.2f, G = 0.45f, B = 1f, A = 1f };
         // Progress bar: thin top-edge bar filled by percentComplete. Style 1 (default):
         // white fill, progress-gradient perfect color at 100%; in theme mode the fill is
         // the theme's 100% color as a solid. Styles 2/3 planned.

@@ -112,10 +112,15 @@ namespace Topaz.UI.Menu
             Toggle(c, "Hide planet orbit rings", () => S.HidePlanetRings, v => S.HidePlanetRings = v);
             Action recolour = () => { PlanetColors.Refresh(); Apply(); };
             var colours = Group(c, "Custom planet colors", Bind(() => S.PlanetColorsEnabled, v => S.PlanetColorsEnabled = v, recolour));
-            C.Colour(colours, "Fire planet", Bind(() => S.PlanetFireColor.ToColor(),
-                     v => S.PlanetFireColor = new KvColor { R = v.r, G = v.g, B = v.b, A = 1f }, recolour));
-            C.Colour(colours, "Ice planet", Bind(() => S.PlanetIceColor.ToColor(),
-                     v => S.PlanetIceColor = new KvColor { R = v.r, G = v.g, B = v.b, A = 1f }, recolour));
+            Action<VisualElement, string, Func<KvColor>, Action<KvColor>> pick = (at, label, get, set) =>
+                C.Colour(at, label, Bind(() => get().ToColor(), v => set(new KvColor { R = v.r, G = v.g, B = v.b, A = 1f }), recolour));
+            pick(colours, "Fire planet", () => S.PlanetFireColor, v => S.PlanetFireColor = v);
+            pick(colours, "Ice planet", () => S.PlanetIceColor, v => S.PlanetIceColor = v);
+            var parts = Group(colours, "Separate tail and ring colors", Bind(() => S.PlanetPartColors, v => S.PlanetPartColors = v, recolour));
+            pick(parts, "Fire tail", () => S.PlanetFireTailColor, v => S.PlanetFireTailColor = v);
+            pick(parts, "Fire ring", () => S.PlanetFireRingColor, v => S.PlanetFireRingColor = v);
+            pick(parts, "Ice tail", () => S.PlanetIceTailColor, v => S.PlanetIceTailColor = v);
+            pick(parts, "Ice ring", () => S.PlanetIceRingColor, v => S.PlanetIceRingColor = v);
 
             c = Card(p, "Custom countdown",
                 "Restarting from a checkpoint replays the tiles before it\n"
