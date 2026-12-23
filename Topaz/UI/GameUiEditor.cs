@@ -94,6 +94,7 @@ namespace Topaz.UI
             BuildLayer();
             _canvasGo.AddComponent<HandleSorter>();
             EditorPanel.Open();
+            PrismLib.UI.Toolkit.InputGate.Block("TopazLayoutArrows", LocHandle.ArrowsTaken);
         }
 
         // Keeps smaller handles grabbable above larger ones (congrats/results boxes blanket
@@ -208,6 +209,7 @@ namespace Topaz.UI
             _canvas = null;
             Handles.Clear();
             LocHandle.Selected = LocHandle.Hovered = null;
+            PrismLib.UI.Toolkit.InputGate.Unblock("TopazLayoutArrows");
             EditorPanel.Close();
             UICore.OnSettingsChanged?.Invoke();
         }

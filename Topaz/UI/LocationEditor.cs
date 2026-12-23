@@ -211,6 +211,7 @@ namespace Topaz.UI
             Group.blocksRaycasts = show;
             Group.interactable = show;
             if (!show) return;
+            if (Selected == this && !_dragging) NudgeKeys();
 
             // SSO canvases share the screen-pixel world space; both canvases use the same
             // scaler config so a single scaleFactor converts to editor-canvas units.
@@ -497,6 +498,44 @@ namespace Topaz.UI
             var d = middle - Middle;
             BeginDragCapture?.Invoke();
             DragBy?.Invoke(new Vector2(LockX ? 0f : d.x * Screen.width / 100f, d.y * Screen.height / 100f));
+        }
+
+        // Arrow keys move the picked element one screen pixel a press.
+        private void NudgeKeys()
+        {
+            if (Facet.Input.TextFocused) return;   // the arrows belong to the value being typed
+            Vector2 d = PrismLib.UI.Toolkit.InputGate.Exempt(() => new Vector2(
+                (Input.GetKeyDown(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKeyDown(KeyCode.LeftArrow) ? 1f : 0f),
+                (Input.GetKeyDown(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKeyDown(KeyCode.DownArrow) ? 1f : 0f)));
+            if (d != Vector2.zero) Nudge(d);
+        }
+
+        /* The editor leaves game input open (the gate would take Shift and the wheel from the handles),
+           so an arrow would also walk the level-select planet. GameUiEditor holds the gate with this
+           while an element is picked and an arrow is down or just released, and at no other time. */
+        private static int _arrowFrame = -1;
+        private static bool _arrowHeld;
+
+        internal static bool ArrowsTaken()
+        {
+            if (Selected == null || Facet.Input.TextFocused) return false;
+            if (_arrowFrame != Time.frameCount)
+            {
+                _arrowFrame = Time.frameCount;
+                _arrowHeld = PrismLib.UI.Toolkit.InputGate.Exempt(() => AnyArrow(Input.GetKey) || AnyArrow(Input.GetKeyUp));
+            }
+            return _arrowHeld;
+        }
+
+        private static bool AnyArrow(Func<KeyCode, bool> read) =>
+            read(KeyCode.LeftArrow) || read(KeyCode.RightArrow) || read(KeyCode.UpArrow) || read(KeyCode.DownArrow);
+
+        /// Moves the element by screen pixels, as one undo step.
+        internal void Nudge(Vector2 px)
+        {
+            if (LockX) px.x = 0f;
+            if (px == Vector2.zero || DragBy == null) return;
+            Edit(() => { BeginDragCapture?.Invoke(); DragBy(px); });
         }
 
         internal void ResetNow() { if (ResetTarget != null) Edit(ResetTarget); }

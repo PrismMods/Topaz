@@ -138,7 +138,7 @@ namespace Topaz.UI
             title.style.height = ControlHeight;
             title.style.paddingLeft = Inset;
             title.style.unityTextAlign = TextAnchor.MiddleLeft;
-            Facet.Words.Tip(title, "Drag to move (Shift: 1 axis)  ·  Grips / scroll to scale  ·  Knob to rotate (Shift: 15°)  ·  Right-click reset  ·  Ctrl/⌘+Z undo");
+            Facet.Words.Tip(title, "Drag to move (Shift: 1 axis)  ·  Arrow keys: 1 px  ·  Grips / scroll to scale  ·  Knob to rotate (Shift: 15°)  ·  Right-click reset  ·  Ctrl/⌘+Z undo");
 
             // The title is the card's grip. Places are read on the root: the title moves with the card.
             bool held = false;

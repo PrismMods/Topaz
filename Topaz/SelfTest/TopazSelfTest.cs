@@ -13,6 +13,7 @@ namespace Topaz
         {
             ("harness", Harness),
             ("kv-shim", KvShim),
+            ("layout-nudge", LayoutNudge),
         };
 
         private static IEnumerator Harness()
