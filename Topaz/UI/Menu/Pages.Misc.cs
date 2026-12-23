@@ -108,7 +108,14 @@ namespace Topaz.UI.Menu
             var c = Card(p, "Custom levels");
             Slider(c, "Preview volume %", 0f, 100f, () => S.ClsPreviewVolume * 100f, v => S.ClsPreviewVolume = v / 100f, "0", 1f,
                    () => { Tweaks.ApplyClsPreviewVolume(); Apply(); });
-            Toggle(Card(p, "Gameplay"), "Hide planet orbit rings", () => S.HidePlanetRings, v => S.HidePlanetRings = v);
+            c = Card(p, "Gameplay");
+            Toggle(c, "Hide planet orbit rings", () => S.HidePlanetRings, v => S.HidePlanetRings = v);
+            Action recolour = () => { PlanetColors.Refresh(); Apply(); };
+            var colours = Group(c, "Custom planet colors", Bind(() => S.PlanetColorsEnabled, v => S.PlanetColorsEnabled = v, recolour));
+            C.Colour(colours, "Fire planet", Bind(() => S.PlanetFireColor.ToColor(),
+                     v => S.PlanetFireColor = new KvColor { R = v.r, G = v.g, B = v.b, A = 1f }, recolour));
+            C.Colour(colours, "Ice planet", Bind(() => S.PlanetIceColor.ToColor(),
+                     v => S.PlanetIceColor = new KvColor { R = v.r, G = v.g, B = v.b, A = 1f }, recolour));
 
             c = Card(p, "Custom countdown",
                 "Restarting from a checkpoint replays the tiles before it\n"

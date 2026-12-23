@@ -14,6 +14,7 @@ namespace Topaz
             ("harness", Harness),
             ("kv-shim", KvShim),
             ("layout-nudge", LayoutNudge),
+            ("planet-colors", PlanetColorsTest),
             ("editor-rings", EditorRings),   // last: it leaves the game in the editor
         };
 
