@@ -435,7 +435,7 @@ namespace Topaz
                 if (st.PosAlign != align && trt.rect.width > 1f)
                 {
                     trt.anchoredPosition = new Vector2(
-                        st.OrigAnchorX + (pivotX - st.OrigPivotX) * trt.rect.width, trt.anchoredPosition.y);
+                        st.OrigAnchorX + (pivotX - st.OrigPivotX) * AnchorWidth(key, txt, trt), trt.anchoredPosition.y);
                     st.PosAlign = align; _alignOrig[key] = st;
                 }
             }
@@ -445,6 +445,25 @@ namespace Topaz
                off until align is toggled and re-centered. */
             LayoutRebuilder.ForceRebuildLayoutImmediate(trt);
             if (rt != trt) LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+        }
+
+        /* The width the one-time compensation above is worked out from. The autoplay label also
+           shows the auto-tile indicator and "Debug Mode", which are other lengths: frozen at
+           whichever came up first in the scene, the label's centre sat half the difference away
+           from where the autoplay text does. Always measuring the autoplay text gives every
+           text the same centre. */
+        private static float AnchorWidth(string key, Text txt, RectTransform trt)
+        {
+            if (key != "autoplay") return trt.rect.width;
+            try
+            {
+                string s = GameCompat.Str("status.autoplay");
+                if (string.IsNullOrEmpty(s) || s == txt.text) return trt.rect.width;
+                float w = txt.cachedTextGeneratorForLayout.GetPreferredWidth(
+                    s, txt.GetGenerationSettings(Vector2.zero)) / txt.pixelsPerUnit;
+                return w > 1f ? w : trt.rect.width;
+            }
+            catch { return trt.rect.width; }
         }
 
         // Map a horizontal Left/Center/Right (0/1/2) onto TextAnchor, keeping the
