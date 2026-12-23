@@ -75,6 +75,17 @@ namespace Topaz.UI.Menu
                 Suite.SetAccent(_shell.Adapter.Host.Theme, Theme.Accent);
         }
 
+        private static Facet.Theme _bars;
+
+        /// The menu's look with the accent sunk into the grey, for the slider bars: a page of them in the full accent glares.
+        internal static Facet.Theme Bars()
+        {
+            if (_bars == null) _bars = Suite.Wear(new Facet.Theme());
+            var c = Color.Lerp(_bars[Facet.Role.RowHover], Theme.Accent, 0.4f);
+            if (_bars[Facet.Role.Accent] != c) Suite.SetAccent(_bars, c);
+            return _bars;
+        }
+
         /// The same notification the uGUI pages raise, so both panels drive one apply path.
         internal static void Apply()
         {
@@ -135,6 +146,7 @@ namespace Topaz.UI.Menu
             public override bool BlockInput => S.BlockInputsWhileMenuOpen;
             public override bool KeepEscape => TopazKv.Game.KeyCaptureService.Active;
             public override bool BlockRows => true;
+            public override Facet.Theme BarTheme => Bars();
             public override Facet.Bind<bool> Master => Facet.Bind.To(() => S.ModEnabled, MainClass.SetMasterEnabled);
             public override string MasterLabel => "Mod enabled";
             public override bool HubCentred => true;

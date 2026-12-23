@@ -283,7 +283,7 @@ namespace Topaz.UI
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void BarImpl(VisualElement row) => PrismLib.UI.Toolkit.SuiteRows.DressRow(row);
+        private static void BarImpl(VisualElement row) => PrismLib.UI.Toolkit.SuiteRows.DressRow(row, Menu.TopazMenu.Bars());
 
         /// The open layer's elements afresh, after GameUiEditor has made their handles.
         internal static void Rebuild()
