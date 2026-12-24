@@ -15,6 +15,7 @@
         <!-- For KeyCode and Mathf only: both are plain managed code that runs off the game. -->
         <Reference Include="UnityEngine.CoreModule"><HintPath>$(AdofaiManaged)/UnityEngine.CoreModule.dll</HintPath><Private>True</Private></Reference>
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+        <Compile Include="../Topaz/Util/ReleaseAsset.cs" />
         <Compile Include="../Topaz/Util/LevelSweepGate.cs" />
         <Compile Include="../Topaz/Util/GameJudgements.Rules.cs" />
     </ItemGroup>

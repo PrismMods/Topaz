@@ -7,6 +7,26 @@ public static class Program
 {
     private static readonly List<(string Name, Action Run)> Tests = new()
     {
+        ("Each build takes its own zip, whatever the order", () =>
+        {
+            foreach (var names in new[] { new[] { "ML-Topaz.zip", "Topaz.zip" }, new[] { "Topaz.zip", "ML-Topaz.zip" } })
+            {
+                Assert.Equal("Topaz.zip", ReleaseAsset.Pick(names, "Topaz"));
+                Assert.Equal("ML-Topaz.zip", ReleaseAsset.Pick(names, "ML-Topaz"));
+            }
+            Assert.Equal(null, ReleaseAsset.Pick(new[] { "Topaz.zip", "Bismuth.zip" }, "ML-Topaz"));   // no ML zip: no update
+            Assert.Equal("topaz.ZIP", ReleaseAsset.Pick(new[] { null, "", "Topaz.sha256", "topaz.ZIP" }, "Topaz"));
+        }),
+        ("A zip entry stays inside what it updates", () =>
+        {
+            Assert.Equal("Topaz.dll", ReleaseAsset.Target("Topaz/Topaz.dll", melon: false));
+            Assert.Equal("Resources/a.ttf", ReleaseAsset.Target("Bismuth\\Resources\\a.ttf", melon: false));
+            Assert.Equal("Mods/TopazFiles/PrismLib.bundle", ReleaseAsset.Target("Mods/TopazFiles/PrismLib.bundle", melon: true));
+            Assert.Equal(null, ReleaseAsset.Target("UserData/Topaz/Settings.xml", melon: true));       // the player's files
+            foreach (var bad in new[] { "Topaz/../../evil.dll", "Topaz//evil.dll", "/evil.dll", "Topaz/" })
+                Assert.Equal(null, ReleaseAsset.Target(bad, melon: false));
+            Assert.Equal(null, ReleaseAsset.Target("Mods/../UserData/Topaz/Settings.xml", melon: true));
+        }),
         ("Unity KeyCode and Mathf run without the game", () =>
         {
             Assert.Equal(323, (int)KeyCode.Mouse0);

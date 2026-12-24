@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Threading;
 using Topaz.UI;
@@ -80,6 +81,8 @@ namespace Topaz
            exist at once. */
         private string _modsDir;
         private string _ummModsDir;
+        // The MelonLoader build: its zip unpacks into the game folder, and UMM copies are not its to update.
+        private static bool Melon => MainClass.Host.InstallRoot != MainClass.Host.ModsRoot;
 
         // Background-thread results, drained on main thread in Update()
         private readonly object _gate = new object();
@@ -112,7 +115,7 @@ namespace Topaz
             if (!_inst._currentKnown)
                 TopazLog.Log("Update check: unparseable current version '" + MainClass.Version + "'");
 
-            _inst.DetectInstalls();
+            if (!Melon) _inst.DetectInstalls();
             bool duplicate = _inst._modsDir != null && _inst._ummModsDir != null;
             if (duplicate && MainClass.Settings != null && !MainClass.Settings.IgnoreDuplicateInstall)
                 // Resolve the duplicate first. The check runs once the prompt closes.
@@ -321,15 +324,10 @@ namespace Topaz
 
                 string url = null;
                 if (rel["assets"] is JArray assets)
-                    foreach (JToken a in assets)
-                    {
-                        string name = (string)a["name"];
-                        if (string.IsNullOrEmpty(name)) continue;
-                        if (!name.StartsWith("Topaz", StringComparison.OrdinalIgnoreCase)) continue;
-                        if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-                        url = (string)a["browser_download_url"];
-                        break;
-                    }
+                {
+                    string name = ReleaseAsset.Pick(assets.Select(a => (string)a["name"]), MainClass.Host.AssetPrefix);
+                    if (name != null) url = (string)assets.First(a => (string)a["name"] == name)["browser_download_url"];
+                }
                 if (url == null) continue;   // a release with no installable zip is not a release
 
                 bestVer = v; bestTag = tag; bestUrl = url;
@@ -378,8 +376,7 @@ namespace Topaz
             var targets = new List<string>();
             if (_modsDir != null && !SamePath(_modsDir, _modPath)) targets.Add(_modsDir);
             if (_ummModsDir != null && !SamePath(_ummModsDir, _modPath)) targets.Add(_ummModsDir);
-            if (Directory.Exists(_modPath)) targets.Add(_modPath);
-            if (targets.Count == 0) targets.Add(_modPath);
+            targets.Add(Melon ? MainClass.Host.InstallRoot : _modPath);
 
             string tmp = Path.Combine(Path.GetTempPath(), "topaz-update.zip");
             File.WriteAllBytes(tmp, zipBytes);
@@ -413,11 +410,8 @@ namespace Topaz
 
         private static void ExtractEntry(ZipArchiveEntry entry, string targetDir)
         {
-            // Zip layout is "Topaz/<payload>", or "Bismuth/<payload>" in the legacy zip; strip the root
-            string rel = entry.FullName.Replace('\\', '/');
-            foreach (string top in new[] { "Topaz/", "Bismuth/" })
-                if (rel.StartsWith(top, StringComparison.OrdinalIgnoreCase)) { rel = rel.Substring(top.Length); break; }
-            if (rel.Length == 0 || rel.Contains("..")) return;
+            string rel = ReleaseAsset.Target(entry.FullName, Melon);
+            if (rel == null) return;
 
             string dest = Path.Combine(targetDir, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
