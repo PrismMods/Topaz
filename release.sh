@@ -27,12 +27,13 @@ if [ "$1" = modlist ]; then
     ML_URL="${URL%/*}/ML-Topaz.zip"
     command -v modlist > /dev/null || { echo "The modlist command is missing: cargo install modlist, then modlist auth login." >&2; exit 1; }
     [[ "$VERSION" != *-* ]] || { echo "v$VERSION is a pre-release and Topaz's listing has only a stable branch; nothing was listed." >&2; exit 1; }
-    for u in "$URL" "$ML_URL"; do
-        curl -fsLI -o /dev/null "$u" || { echo "$u does not download yet: publish the GitHub release first." >&2; exit 1; }
-    done
+    downloads() { curl -fsLI -o /dev/null "$1"; }
+    downloads "$URL" || { echo "$URL does not download yet: publish the GitHub release first." >&2; exit 1; }
+    FILES=(--file "umm=$URL")
+    if downloads "$ML_URL"; then FILES+=(--file "melonloader=$ML_URL"); else echo "v$VERSION has no MelonLoader zip: listing the UMM one alone." >&2; fi
     NOTES=$(gh release view "v$VERSION" -R PrismMods/Topaz --json body -q .body)
     modlist version create "topaz@$VERSION" --branch stable --game-version "3.3.0+" \
-        --file "umm=$URL" --file "melonloader=$ML_URL" --changelog-file - <<< "$NOTES"
+        "${FILES[@]}" --changelog-file - <<< "$NOTES"
     exit
 fi
 
@@ -85,7 +86,8 @@ for T in $TARGETS; do
 done
 
 # A zip with the wrong DLL in it would not load at all, and the updater goes by MelonInfo's version.
-has() { LC_ALL=C grep -aqE "$2" "$1"; }
+# A 10-character version is stored behind a length byte that is a newline, which grep would stop at.
+has() { LC_ALL=C tr '\n' '.' < "$1" | LC_ALL=C grep -aqE "$2"; }
 UMM_DLL=Topaz/bin/Release/Topaz.dll ML_DLL=Topaz/bin/ml/Release/Topaz.dll
 has $UMM_DLL UnityModManager && ! has $UMM_DLL MelonLoader || { echo "FAIL: $UMM_DLL is not the UMM build" >&2; exit 1; }
 if [ -z "$UMM_ONLY" ]; then
