@@ -73,6 +73,7 @@ namespace Topaz
         // may survive in the scene: DDOL GameObjects, Harmony patches, scene callbacks.
         internal static void Unload()
         {
+            PersistNow();   // first as well: when the game quits, closing an editor may find its objects gone and throw
             if (LocationEditor.IsActive) LocationEditor.Close();
             if (GameUiEditor.IsActive) GameUiEditor.Close();
             PersistNow();
