@@ -12,4 +12,13 @@ stage_files() {
 
 # stage_umm <mods root> <config>, stage_ml <game folder> <config>
 stage_umm() { stage_files "$1/Topaz"; cp "Topaz/bin/$2/Topaz.dll" Info.json "$1/Topaz/"; }
-stage_ml() { stage_files "$1/Mods/TopazFiles"; cp "Topaz/bin/ml/$2/Topaz.dll" "$1/Mods/"; }
+# MelonLoader and PrismLib's SyncUi find PrismLib.UI and Facet only in this exact folder, below a
+# manifest.json: see Libs in PrismModHost.cs. PrismLib's tools/check-mlzip.sh tests a zip for it.
+stage_ml() {
+    local files="$1/Mods/TopazFiles" libs="$1/Mods/TopazFiles/Runtime/versions/UserLibs"
+    stage_files "$files"
+    mkdir -p "$libs"
+    mv "$files"/*.dll "$libs/"
+    echo '{ "name": "Topaz" }' > "$files/manifest.json"
+    cp "Topaz/bin/ml/$2/Topaz.dll" "$1/Mods/"
+}
