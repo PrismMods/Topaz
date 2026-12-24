@@ -2,6 +2,8 @@
     <PropertyGroup>
         <TargetFramework>netstandard2.1</TargetFramework>
         <LangVersion>latest</LangVersion>
+        <!-- UMM: Unity Mod Manager and Celestine, entry Startup.cs. ML: MelonLoader without UMMBridge, entry LoaderMl.cs. -->
+        <LoaderTarget Condition=" '$(LoaderTarget)' == '' ">UMM</LoaderTarget>
         <Nullable>disable</Nullable>
         <ImplicitUsings>disable</ImplicitUsings>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -32,9 +34,27 @@
         <UmmDll Condition=" '$(UmmDll)' == '' AND Exists('$(GameRoot)/UserLibs/UnityModManager.dll') ">$(GameRoot)/UserLibs/UnityModManager.dll</UmmDll>
         <UmmDll Condition=" '$(UmmDll)' == '' AND Exists('$(AdofaiRoot)/ADanceOfFireAndIce_Data/Managed/UnityModManager/UnityModManager.dll') ">$(AdofaiRoot)/ADanceOfFireAndIce_Data/Managed/UnityModManager/UnityModManager.dll</UmmDll>
         <UmmDll Condition=" '$(UmmDll)' == '' ">$(AdofaiManaged)/UnityModManager/UnityModManager.dll</UmmDll>
+        <!-- MelonLoader's own DLL. Not celestine/MelonLoader.dll: that is Celestine's stand-in and lacks parts of it. -->
+        <MelonDll Condition=" '$(MelonDll)' == '' AND Exists('$(GameRoot)/MelonLoader/net35/MelonLoader.dll') ">$(GameRoot)/MelonLoader/net35/MelonLoader.dll</MelonDll>
+        <MelonDll Condition=" '$(MelonDll)' == '' ">$(MSBuildProjectDirectory)/../../Celestine/vendor/melonloader/MelonLoader.dll</MelonDll>
     </PropertyGroup>
-    <ItemGroup>
+    <PropertyGroup Condition=" '$(LoaderTarget)' == 'ML' ">
+        <!-- Folders of its own, so switching targets never mixes the two builds. The DLL's name stays Topaz. -->
+        <IntermediateOutputPath>obj/ml/$(Configuration)/</IntermediateOutputPath>
+        <OutputPath>bin/ml/$(Configuration)/</OutputPath>
+    </PropertyGroup>
+    <ItemGroup Condition=" '$(LoaderTarget)' == 'ML' ">
+        <Compile Remove="Startup.cs;Util/ModReload.cs" />
+        <!-- The Harmony MelonLoader 0.7 ships. The alias hides MelonLoader's global Harmony namespace, which would shadow HarmonyLib's Harmony class. -->
+        <PackageReference Include="HarmonyX" Version="2.10.2" PrivateAssets="all" ExcludeAssets="runtime" />
+        <Reference Include="MelonLoader"><HintPath>$(MelonDll)</HintPath><Private>False</Private><Aliases>ML</Aliases></Reference>
+    </ItemGroup>
+    <ItemGroup Condition=" '$(LoaderTarget)' != 'ML' ">
+        <Compile Remove="LoaderMl.cs" />
         <Reference Include="0Harmony"><HintPath>$(HarmonyDll)</HintPath><Private>False</Private></Reference>
+        <Reference Include="UnityModManager"><HintPath>$(UmmDll)</HintPath><Private>False</Private></Reference>
+    </ItemGroup>
+    <ItemGroup>
         <Reference Include="Assembly-CSharp"><HintPath>$(AdofaiManaged)/Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(AdofaiManaged)/Assembly-CSharp-firstpass.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="DOTween"><HintPath>$(AdofaiManaged)/DOTween.dll</HintPath><Private>False</Private></Reference>
@@ -73,7 +93,6 @@
         <Reference Include="UnityEngine.UIModule"><HintPath>$(AdofaiManaged)/UnityEngine.UIModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.UnityWebRequestModule"><HintPath>$(AdofaiManaged)/UnityEngine.UnityWebRequestModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(AdofaiManaged)/UnityEngine.JSONSerializeModule.dll</HintPath><Private>False</Private></Reference>
-        <Reference Include="UnityModManager"><HintPath>$(UmmDll)</HintPath><Private>False</Private></Reference>
     </ItemGroup>
     <!-- Quartz's key viewer runtime, mirrored by tools/mirror-quartz-kv.py. -->
     <ItemGroup>
