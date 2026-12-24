@@ -41,6 +41,13 @@ ln -sfn "$MANAGED/UnityModManager/UnityModManager.dll" "$FAKE/UserLibs/UnityModM
 
 export ADOFAI_MANAGED="$MANAGED"
 export GAME_ROOT="$PWD/$FAKE"
+for dll in "$ROOT/MelonLoader/net35/MelonLoader.dll" "$PWD/../Celestine/vendor/melonloader/MelonLoader.dll"; do
+    [ -f "$dll" ] && export MELON_DLL="$dll" && break
+done
+if [ -z "$MELON_DLL" ]; then
+    echo "No MelonLoader.dll in the game or ../Celestine: only Topaz.zip is built. A release without ML-Topaz.zip offers MelonLoader players no update." >&2
+    export UMM_ONLY=1
+fi
 
 if [ -n "$1" ]; then
     exec ./release.sh "$1"

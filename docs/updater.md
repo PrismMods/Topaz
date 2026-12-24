@@ -6,6 +6,10 @@ UMMCompat doesn't run UMM's own updater, so the mod updates itself. `UpdateCheck
 
 "Update now" downloads the release zip and extracts the `Topaz/` payload over every existing install dir, running copy last, dll last within each (UMM watches it for hot reload). Persistent data survives by construction: the zip carries only the payload and nothing is deleted, and `MainClass.PersistNow()` flushes settings/counts first. On success the primary button becomes **Close**.
 
+**Two builds, two zips.** `Topaz.zip` is the UMM build, `ML-Topaz.zip` the MelonLoader one (`Mods/Topaz.dll` and `Mods/TopazFiles/`, unpacked into the game folder). `Util/ReleaseAsset.cs` picks by `PrismModHost.AssetPrefix` and decides where each entry goes; `Topaz.Tests` covers it. The MelonLoader zip's name must never start with `Topaz` or `Bismuth`: versions up to 1.4.1 take the first zip that does and would unpack it into a UMM folder. A release without `ML-Topaz.zip` is no update for the MelonLoader build. `Repository.json` is UMM's feed and names only `Topaz.zip`.
+
+The MelonLoader build takes only the zip's `Mods/`, so nothing in a release can reach the player's files in `UserData/Topaz`, and it skips the dual-install handling below.
+
 **Dual-install handling.** Native UMM loads from `<game>/Mods/Topaz`, MelonLoader+UMMCompat from `<game>/UMMMods/Topaz`. When both exist (and `Settings.IgnoreDuplicateInstall` is unset), `DuplicateInstallPopup` asks which loader is in use and offers to delete the unused copy. Deleting the _running_ copy first flushes and carries `Settings.xml`/`keycounts.txt`/`TopazAttempts.txt` to the kept dir. The version check runs after the prompt resolves.
 
 **From Bismuth (`Util/FromBismuth.cs`).** Topaz was called Bismuth up to 1.3.x, and those builds can only unpack a zip with a `Bismuth/` root. Topaz 1.4.0 is their way over: its release also has `Bismuth.zip`, the same payload under the old name, and from 1.4.0 on the updater takes `Topaz.zip`. So later releases need only `Topaz.zip`, as long as these two stay:

@@ -430,6 +430,7 @@ crashlytics-build.properties
 *.DS_Store
 .claude
 Topaz.zip
+ML-Topaz.zip
 Bismuth.zip
 RELEASE_NOTES.md
 RELEASE_NOTES_kr.md

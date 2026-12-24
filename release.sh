@@ -1,16 +1,18 @@
 #!/bin/bash
-# Build a GitHub release zip and bump every version field that needs to stay in sync.
+# Build the GitHub release zips, Topaz.zip for UMM and ML-Topaz.zip for MelonLoader, and bump every
+# version field that needs to stay in sync.
 # Usage: ./release.sh <version>           e.g. ./release.sh 1.0.1
 #        ./release.sh modlist [version]   list the published release on modlist.org
 #
 # After this finishes:
 #   1. Commit + push the version bumps so the raw Repository.json updates.
 #   2. git tag v<version> && git push --tags
-#   3. Create the GitHub release at tag v<version> and upload the produced zip.
+#   3. Create the GitHub release at tag v<version> and upload both zips.
 #      UMM's in-game updater will then see the new version.
 #   4. ./release.sh modlist
 
 set -e
+source "$(dirname "$0")/tools/payload.sh"
 
 if [ -z "$1" ]; then
     echo "Usage: $0 <version>   (e.g. $0 1.0.1)" >&2
@@ -22,12 +24,15 @@ fi
 if [ "$1" = modlist ]; then
     VERSION="${2:-$(cat VERSION.txt)}"
     URL="https://github.com/PrismMods/Topaz/releases/download/v$VERSION/Topaz.zip"
+    ML_URL="${URL%/*}/ML-Topaz.zip"
     command -v modlist > /dev/null || { echo "The modlist command is missing: cargo install modlist, then modlist auth login." >&2; exit 1; }
     [[ "$VERSION" != *-* ]] || { echo "v$VERSION is a pre-release and Topaz's listing has only a stable branch; nothing was listed." >&2; exit 1; }
-    curl -fsLI -o /dev/null "$URL" || { echo "$URL does not download yet: publish the GitHub release first." >&2; exit 1; }
+    for u in "$URL" "$ML_URL"; do
+        curl -fsLI -o /dev/null "$u" || { echo "$u does not download yet: publish the GitHub release first." >&2; exit 1; }
+    done
     NOTES=$(gh release view "v$VERSION" -R PrismMods/Topaz --json body -q .body)
     modlist version create "topaz@$VERSION" --branch stable --game-version "3.3.0+" \
-        --file "umm=$URL" --changelog-file - <<< "$NOTES"
+        --file "umm=$URL" --file "melonloader=$ML_URL" --changelog-file - <<< "$NOTES"
     exit
 fi
 
@@ -54,50 +59,63 @@ lib/update-prismlib.sh
 # Bump version fields in-place.
 echo "$VERSION" > VERSION.txt
 jq --arg v "$VERSION" '.Version = $v' Info.json > Info.json.tmp && mv Info.json.tmp Info.json
+sed -i.bak -E "s/(MelonInfo\(typeof\(Topaz\.LoaderMl\), \"Topaz\", )\"[^\"]*\"/\1\"$VERSION\"/" Topaz/LoaderMl.cs && rm Topaz/LoaderMl.cs.bak
 # Only Topaz's entry. The first one stays on Bismuth.zip of 1.4.0: Bismuth 1.3.3 and older install whatever comes first,
 # and can only unpack a Bismuth/ root (docs/updater.md).
 jq --arg v "$VERSION" --arg url "$DOWNLOAD_URL" \
     '(.Releases[] | select(.Id == "Topaz")) |= (.Version = $v | .DownloadUrl = $url)' \
     Repository.json > Repository.json.tmp && mv Repository.json.tmp Repository.json
 
-# Build. ADOFAI_MANAGED / GAME_ROOT override the csproj's macOS paths (release-linux.sh sets them).
+# Build. ADOFAI_MANAGED / GAME_ROOT / MELON_DLL override the csproj's macOS paths, and UMM_ONLY leaves out
+# the MelonLoader build (release-linux.sh sets them).
 PROPS=()
 [ -n "$ADOFAI_MANAGED" ] && PROPS+=("-p:AdofaiManaged=$ADOFAI_MANAGED")
 [ -n "$GAME_ROOT" ] && PROPS+=("-p:GameRoot=$GAME_ROOT")
+[ -n "$MELON_DLL" ] && PROPS+=("-p:MelonDll=$MELON_DLL")
 # Release: optimised, and DEBUG-only self-test code is left out of the shipped dll.
-BUILD_LOG=$(dotnet build Topaz/Topaz.csproj -c Release "${PROPS[@]}" 2>&1) || true
-# Never zip a stale dll: gate on the summary as well as the exit status.
-if ! grep -q " 0 Error(s)" <<<"$BUILD_LOG"; then
-    grep -E "error|Error" <<<"$BUILD_LOG" >&2
-    echo "Build failed; nothing was packaged." >&2
-    exit 1
+TARGETS="ML UMM"; [ -n "$UMM_ONLY" ] && TARGETS=UMM
+for T in $TARGETS; do
+    BUILD_LOG=$(dotnet build Topaz/Topaz.csproj -c Release -p:LoaderTarget=$T "${PROPS[@]}" 2>&1) || true
+    # Never zip a stale dll: gate on the summary as well as the exit status.
+    if ! grep -q " 0 Error(s)" <<<"$BUILD_LOG"; then
+        grep -E "error|Error" <<<"$BUILD_LOG" >&2
+        echo "The $T build failed; nothing was packaged." >&2
+        exit 1
+    fi
+done
+
+# A zip with the wrong DLL in it would not load at all, and the updater goes by MelonInfo's version.
+has() { LC_ALL=C grep -aqE "$2" "$1"; }
+UMM_DLL=Topaz/bin/Release/Topaz.dll ML_DLL=Topaz/bin/ml/Release/Topaz.dll
+has $UMM_DLL UnityModManager && ! has $UMM_DLL MelonLoader || { echo "FAIL: $UMM_DLL is not the UMM build" >&2; exit 1; }
+if [ -z "$UMM_ONLY" ]; then
+    has $ML_DLL MelonLoader && ! has $ML_DLL UnityModManager || { echo "FAIL: $ML_DLL is not the MelonLoader build" >&2; exit 1; }
+    has $ML_DLL "Topaz.${VERSION//./\\.}.PrismMods" || { echo "FAIL: LoaderMl.cs's MelonInfo does not say $VERSION" >&2; exit 1; }
 fi
 
-# Stage the UMM payload (single Topaz/ folder at the zip root).
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-mkdir -p "$STAGE/Topaz/Resources"
-cp Topaz/bin/Release/Topaz.dll "$STAGE/Topaz/"
-# Ships with the mod: PrismLib.UI is an ordinary dependency (the UI half needs no shared
-# instance). Leaving it out makes the released build fail to load its update toast.
-cp lib/PrismLib.UI.dll lib/Facet.0.2.dll "$STAGE/Topaz/"
-# The shared half, under a name no loader picks up as a DLL. PrismBootstrap installs it when it is
-# newer than the shared copy, so a first launch needs no network.
-cp lib/PrismLib.dll "$STAGE/Topaz/PrismLib.bundle"
-cp Info.json "$STAGE/Topaz/"
-cp Topaz/Resources/TopazSymbols.ttf Topaz/Resources/TopazSymbols-LICENSE.txt "$STAGE/Topaz/Resources/"
-
-rm -f "$ZIP_NAME"
-if command -v zip > /dev/null; then
-    (cd "$STAGE" && zip -qr "$ZIP_NAME" Topaz)
-else
-    (cd "$STAGE" && python3 -m zipfile -c "$ZIP_NAME" Topaz)
+# pack <zip> <its top folder>, from "$STAGE/<zip>.d"
+pack() {
+    rm -f "$1"
+    if command -v zip > /dev/null; then
+        (cd "$STAGE/$1.d" && zip -qr "../$1" "$2")
+    else
+        (cd "$STAGE/$1.d" && python3 -m zipfile -c "../$1" "$2")
+    fi
+    mv "$STAGE/$1" .
+    ZIPS="$ZIPS $1"
+    echo "Built $1"
+}
+stage_umm "$STAGE/$ZIP_NAME.d" Release
+pack "$ZIP_NAME" Topaz
+if [ -z "$UMM_ONLY" ]; then
+    stage_ml "$STAGE/ML-$ZIP_NAME.d" Release
+    pack "ML-$ZIP_NAME" Mods
 fi
-mv "$STAGE/$ZIP_NAME" .
 
-echo "Built $ZIP_NAME"
 echo "Next steps:"
 echo "  git commit -am 'v$VERSION' && git push"
 echo "  git tag v$VERSION && git push --tags"
-echo "  gh release create v$VERSION $ZIP_NAME --title 'v$VERSION' --notes-file -"
+echo "  gh release create v$VERSION$ZIPS --title 'v$VERSION' --notes-file -"
 echo "  ./release.sh modlist $VERSION"

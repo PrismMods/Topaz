@@ -35,10 +35,18 @@ ADOFAI 2.9.8에서는 [Topaz 1.3.6](https://github.com/PrismMods/Topaz/releases/
 
 ### MelonLoader를 사용하는 경우
 
-*맥과 리눅스에서는 [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest)가 MelonLoader와 UMMBridge를 설치해 줍니다. 그다음 2단계부터 진행하세요.*
+MelonLoader용 빌드는 `ML-Topaz.zip`으로 따로 있습니다. 두 빌드를 함께 설치하지 말고 하나만 설치하세요.
 
-1. [UMMBridge](https://github.com/modlist-org/UMMBridge/releases/latest) 플러그인을 설치하세요. 윈도우에서의 설치 방법은 [설치 가이드(영어)](https://prismmods.github.io/topaz/docs/install/)에 있습니다.
-2. `…/A Dance of Fire and Ice/UMMMods/`에 압축을 해제하세요.
+1. MelonLoader를 설치하세요. 맥과 리눅스에서는 [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest)가 설치해 줍니다. UMMBridge는 필요 없습니다.
+2. [Releases](https://github.com/PrismMods/Topaz/releases)에서 최신 `ML-Topaz.zip`을 다운로드하세요.
+3. 게임을 종료하세요. Steam에서 **A Dance of Fire and Ice**를 우클릭하고 **관리**, **로컬 파일 보기**를 차례로 누르면 게임 폴더가 열립니다.
+4. 압축 파일을 열고 그 안의 `Mods` 폴더를 여세요. `Topaz.dll`과 `TopazFiles`가 들어 있습니다.
+5. 이 두 항목을 게임 폴더의 `Mods` 폴더에 복사하세요. 압축 파일의 `Mods` 폴더를 통째로 복사하지 마세요. 맥에서는 기존 `Mods` 폴더가 통째로 바뀌어 다른 모드가 모두 사라집니다.
+6. 게임을 실행하고 **Alt+T**를 눌러 설정을 여세요.
+
+설정, 프로필, 폰트는 `UserData/Topaz`에 저장되며 업데이트해도 그대로 남습니다. 처음 실행할 때 Unity Mod Manager용 Topaz의 파일을 복사해 오고, `UMMMods`에 있는 그 Topaz는 꺼 둡니다.
+
+되돌리려면 게임을 종료하고 `Mods`에서 `Topaz.dll`과 `TopazFiles`를 지운 다음 `Topaz.zip`을 다시 설치하세요. 예전 설정이 그대로 남아 있으며, MelonLoader용 빌드에서 바꾼 내용은 `UserData/Topaz`에 남습니다.
 
 ## 참고 사항
 

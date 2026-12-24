@@ -35,10 +35,18 @@ Tested Environments:
 
 ### If you are using MelonLoader
 
-*On macOS and Linux, [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest) installs MelonLoader and UMMBridge for you. Then start at step 2.*
+MelonLoader has a build of its own, `ML-Topaz.zip`. Install one build, not both.
 
-1. Install the [UMMBridge](https://github.com/modlist-org/UMMBridge/releases/latest) plugin. On Windows, the [install guide](https://prismmods.github.io/topaz/docs/install/) has the steps.
-2. Extract into `…/A Dance of Fire and Ice/UMMMods/`.
+1. Install MelonLoader. On macOS and Linux, [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest) does it for you. UMMBridge is not needed.
+2. Download the latest `ML-Topaz.zip` from [Releases](https://github.com/PrismMods/Topaz/releases).
+3. Close the game. In Steam, right-click **A Dance of Fire and Ice**, then **Manage**, **Browse local files**. The game folder opens.
+4. Open the zip, and open the `Mods` folder inside it. It holds `Topaz.dll` and `TopazFiles`.
+5. Copy those two into the `Mods` folder in the game folder. Copy the two items, not the zip's `Mods` folder: macOS would replace yours, with every mod in it.
+6. Start the game and press **Alt+T** for the settings.
+
+Your settings, profiles and fonts are in `UserData/Topaz`, which no update touches. On its first start, this build copies them from a Unity Mod Manager Topaz and turns that copy off in `UMMMods`.
+
+To go back, close the game, delete `Topaz.dll` and `TopazFiles` from `Mods`, and install `Topaz.zip` again. It keeps the settings it had before; changes made in the MelonLoader build stay in `UserData/Topaz`.
 
 ## Notes
 
