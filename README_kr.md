@@ -39,7 +39,7 @@ MelonLoader용 빌드는 `ML-Topaz.zip`으로 따로 있습니다. 두 빌드를
 
 1. MelonLoader를 설치하세요. 맥과 리눅스에서는 [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest)가 설치해 줍니다. UMMBridge는 필요 없습니다.
 2. [Releases](https://github.com/PrismMods/Topaz/releases)에서 최신 `ML-Topaz.zip`을 다운로드하세요.
-3. 게임을 종료하세요. Steam에서 **A Dance of Fire and Ice**를 우클릭하고 **관리**, **로컬 파일 보기**를 차례로 누르면 게임 폴더가 열립니다.
+3. 게임을 한 번 실행한 다음 종료하세요. 이때 MelonLoader가 `Mods` 폴더를 만듭니다. Steam에서 **A Dance of Fire and Ice**를 우클릭하고 **관리**, **로컬 파일 보기**를 차례로 누르면 게임 폴더가 열립니다.
 4. 압축 파일을 열고 그 안의 `Mods` 폴더를 여세요. `Topaz.dll`과 `TopazFiles`가 들어 있습니다.
 5. 이 두 항목을 게임 폴더의 `Mods` 폴더에 복사하세요. 압축 파일의 `Mods` 폴더를 통째로 복사하지 마세요. 맥에서는 기존 `Mods` 폴더가 통째로 바뀌어 다른 모드가 모두 사라집니다.
 6. 게임을 실행하고 **Alt+T**를 눌러 설정을 여세요.

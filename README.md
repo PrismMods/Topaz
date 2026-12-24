@@ -39,7 +39,7 @@ MelonLoader has a build of its own, `ML-Topaz.zip`. Install one build, not both.
 
 1. Install MelonLoader. On macOS and Linux, [Celestine Client](https://github.com/PrismMods/CelestineClient/releases/latest) does it for you. UMMBridge is not needed.
 2. Download the latest `ML-Topaz.zip` from [Releases](https://github.com/PrismMods/Topaz/releases).
-3. Close the game. In Steam, right-click **A Dance of Fire and Ice**, then **Manage**, **Browse local files**. The game folder opens.
+3. Start the game once, then close it: MelonLoader makes its `Mods` folder on that start. In Steam, right-click **A Dance of Fire and Ice**, then **Manage**, **Browse local files**. The game folder opens.
 4. Open the zip, and open the `Mods` folder inside it. It holds `Topaz.dll` and `TopazFiles`.
 5. Copy those two into the `Mods` folder in the game folder. Copy the two items, not the zip's `Mods` folder: macOS would replace yours, with every mod in it.
 6. Start the game and press **Alt+T** for the settings.
