@@ -250,12 +250,13 @@ namespace Topaz
            subfolder per pack) or dropped in by hand, so both roots are scanned recursively.
            An empty result is normal and handled: the panel and overlay fall back to the
            game's own font (GameFontApplier.GameFont). */
-        public static List<FontEntry> ScanFonts(string modPath)
+        // [dataDir] holds the player's fonts and packs, [payloadDir] what we ship; under UMM they are one folder.
+        public static List<FontEntry> ScanFonts(string dataDir, string payloadDir)
         {
-            DropStaleBundle(modPath);
+            DropStaleBundle(payloadDir);
             var result = new List<FontEntry>();
-            ScanLooseFonts(Path.Combine(modPath, "Fonts"), result);
-            ScanLooseFonts(Path.Combine(modPath, "Resources"), result);
+            ScanLooseFonts(Path.Combine(dataDir, "Fonts"), result);
+            ScanLooseFonts(Path.Combine(payloadDir, "Resources"), result);
             /* Shared packs, installed once under PrismLib and seen by every Prism mod. After the
                mod's own folders, so a font dropped in here still wins its name. */
             if (PrismBridge.Available)

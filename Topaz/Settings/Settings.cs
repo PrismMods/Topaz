@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityModManagerNet;
 
 namespace Topaz
 {
@@ -61,7 +60,7 @@ namespace Topaz
         public bool Hidden = false;
     }
 
-    public class Settings : UnityModManager.ModSettings
+    public class Settings
     {
         /* Master switch (rail toggle at the bottom of the panel). Off = the mod keeps only
            its panel/hotkey shell alive — no patches, no overlay/key viewer, no game-text or
@@ -821,10 +820,5 @@ namespace Topaz
                 new ColorStop { Progress = 1.00f, R = 0.20f, G = 0.60f, B = 1.00f, A = 1f },
             }
         };
-
-        public override void Save(UnityModManager.ModEntry modEntry)
-        {
-            Save(this, modEntry);
-        }
     }
 }

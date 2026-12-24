@@ -195,7 +195,8 @@ namespace Topaz.UI.Menu
             // A real reload from the DLL on disk, unlike Force reload below (a font rescan).
             C.Action(c, "Reload Topaz", "Reload", () =>
             {
-                _reloadNote = ModReload.Request(MainClass.Entry);
+                var reload = MainClass.Host.Reload;
+                _reloadNote = reload != null ? reload() : PrismLib.Bootstrap.PrismModHost.NoReload;
                 if (_reloadNote == null) TopazMenu.Hide();
             }, o => o.Tooltip = "Loads Topaz again from its files, so a new version runs without restarting the game.");
             C.Live(c, () => _reloadNote ?? "", q => { if (!string.IsNullOrEmpty(_reloadNote)) Note(q, _reloadNote); });

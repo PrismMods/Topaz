@@ -19,6 +19,14 @@ fi
 [ -f "$(dirname "$0")/lib/PrismLib.UI.dll" ] && [ -f "$(dirname "$0")/lib/Facet.0.2.dll" ] || "$(dirname "$0")/lib/update-prismlib.sh"
 [ -f "$(dirname "$0")/lib/Facet.0.2.dll" ] || { echo "lib/Facet.0.2.dll is missing. On a dev machine PrismLib's ./dev.sh puts it here (its tools/update-facet.sh refreshes only PrismLib's lib/); otherwise it comes with the next PrismLib release, through lib/update-prismlib.sh." >&2; exit 1; }
 
+# The PrismLib bootstrap sources Topaz/Util vendors must match PrismLib's (PRISMLIB_ROOT, default
+# ../PrismLib beside this repo; skipped when that checkout is absent).
+PRISMLIB_ROOT="${PRISMLIB_ROOT:-$(dirname "$0")/../PrismLib}"
+if [ -x "$PRISMLIB_ROOT/tools/check-vendored.sh" ]; then
+    "$PRISMLIB_ROOT/tools/check-vendored.sh" "$(dirname "$0")"/Topaz/Util/{PrismBootstrap,PrismModHost}.cs \
+        || { echo "FAIL: copy $PRISMLIB_ROOT/bootstrap/ over the STALE Topaz/Util files" >&2; exit 1; }
+fi
+
 CONFIG=Debug
 dotnet build Topaz/Topaz.csproj -c "$CONFIG" > /dev/null
 

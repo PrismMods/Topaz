@@ -5,21 +5,22 @@ using System.Runtime.CompilerServices;
 using Topaz.UI;
 using Topaz.UI.Pages;
 using HarmonyLib;
+using PrismLib.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityModManagerNet;
 
 namespace Topaz
 {
-    // Both UMM and Celestine reload only a mod that carries this (the menu's Reload Topaz button).
-    [EnableReloading]
     public static class MainClass
     {
         public static bool IsEnabled { get; private set; }
         public static Settings Settings { get; private set; }
-        public static UnityModManager.ModEntry.ModLogger Logger { get; private set; }
-        public static string ModPath { get; private set; }
-        internal static string Version => _modEntry?.Info?.Version ?? "?";
+        // What the loader gives us; its entry file (Startup.cs) fills it in.
+        internal static PrismModHost Host { get; private set; }
+        internal static PrismModHost Logger => Host;
+        // The player's files: settings, counts, profiles, fonts. Shipped files are in Host.Payload.
+        public static string ModPath => Host?.Data;
+        internal static string Version => Host?.Version ?? "?";
         // Bytes reclaimed by the last Resources.UnloadUnusedAssets() on scene unload. -1 = no measurement yet.
         public static long LastUnloadSavingsBytes { get; private set; } = -1;
 
@@ -39,76 +40,52 @@ namespace Topaz
         private static List<FontLoader.FontEntry> _oldFonts;
         private static int _destroyOldFontsFrame = -1;
 
-        internal static void Setup(UnityModManager.ModEntry modEntry)
+        internal static void Setup(PrismModHost host)
         {
-            Logger = modEntry.Logger;
-            ModPath = modEntry.Path;
+            Host = host;
             // 7th Beat Games' modding rules: the game's own log must say it is modded.
-            Debug.Log("This game is modded (Topaz " + modEntry.Info.Version + ").");
+            Debug.Log("This game is modded (Topaz " + Version + ").");
             DmNotePreset.Log = TopazLog.Log;
             // Before settings load, so whatever comes over from a Bismuth install is what loads.
             FromBismuth.Run(ModPath);
-            Settings = Settings.Load<Settings>(modEntry);
+            Settings = host.LoadSettings<Settings>();
             Settings.EnsureDefaults();
             GameJudgements.Migrate(Settings);
-            modEntry.OnToggle = OnToggle;
-            modEntry.OnGUI = OnGUI;
-            modEntry.OnSaveGUI = OnSaveGUI;
-            // Reload (see [EnableReloading]) tears down through this.
-            modEntry.OnUnload = OnUnload;
         }
 
-        private static bool OnToggle(UnityModManager.ModEntry modEntry, bool value)
+        internal static void SetEnabled(bool on)
         {
-            IsEnabled = value;
-            if (value) StartMod(modEntry);
-            else StopMod(modEntry);
-            return true;
-        }
-
-        private static void OnGUI(UnityModManager.ModEntry modEntry)
-        {
-            GUILayout.Label("Settings live in the in-game panel (Alt+T).");
-            if (GUILayout.Button("Open Settings Panel", GUILayout.ExpandWidth(false)))
-                PrismBridge.OpenMenu();
-        }
-
-        private static void OnSaveGUI(UnityModManager.ModEntry modEntry)
-        {
-            keyViewer?.SaveCounts();
-            Settings.Save(modEntry);
+            IsEnabled = on;
+            if (on) StartMod();
+            else StopMod();
         }
 
         // Flush all persistent data now. Used by UpdateChecker before replacing files.
         internal static void PersistNow()
         {
-            if (_modEntry == null) return;
-            OnSaveGUI(_modEntry);
+            if (Settings == null) return;
+            keyViewer?.SaveCounts();
+            Host.SaveSettings(Settings);
         }
 
         // Tear everything down so the freshly loaded assembly starts from a clean slate.
         // The old assembly stays in memory (Mono can't unload it), but nothing of ours
         // may survive in the scene: DDOL GameObjects, Harmony patches, scene callbacks.
-        private static bool OnUnload(UnityModManager.ModEntry modEntry)
+        internal static void Unload()
         {
             if (LocationEditor.IsActive) LocationEditor.Close();
             if (GameUiEditor.IsActive) GameUiEditor.Close();
-            OnSaveGUI(modEntry);
-            if (IsEnabled) StopMod(modEntry);
-            return true;
+            PersistNow();
+            if (IsEnabled) StopMod();
         }
 
-        private static UnityModManager.ModEntry _modEntry;
-        internal static UnityModManager.ModEntry Entry => _modEntry;
-
-        private static void StartMod(UnityModManager.ModEntry modEntry)
+        private static void StartMod()
         {
-            _modEntry = modEntry;
             TopazLog.Init();
             // Before anything claims state or blocks a key. Installs PrismLib if it isn't there;
             // everything downstream checks PrismBridge.Available and runs standalone without it.
-            PrismBridge.Init(modEntry.Info.Version);
-            harmony = new Harmony(modEntry.Info.Id);
+            PrismBridge.Init(Version);
+            harmony = new Harmony(Host.Id);
             // Prism windows keep keys and the wheel from the game (InputGate), except while
             // autoplay drives hits and for our own key viewer / rebind pollers.
             PrismLib.UI.Toolkit.InputGate.AddBypass(() => { try { return RDC.auto; } catch { return false; } });
@@ -273,7 +250,7 @@ namespace Topaz
         {
             try
             {
-                availableFonts = FontLoader.ScanFonts(_modEntry.Path);
+                availableFonts = FontLoader.ScanFonts(Host.Data, Host.Payload);
                 BuildUI();
                 if (_tickerGo == null)
                 {
@@ -283,7 +260,7 @@ namespace Topaz
                 }
                 if (Settings.ModEnabled) EnableFeatures();
                 if (Settings.DebugMode) DmNotePreset.SelfCheck();
-                UpdateChecker.Begin(_modEntry);
+                UpdateChecker.Begin();
                 return true;
             }
             catch (Exception ex)
@@ -371,7 +348,7 @@ namespace Topaz
                 else DisableFeatures();
             }
             catch (Exception ex) { TopazLog.Log("[Topaz] Master toggle failed: " + ex); }
-            Settings.Save(_modEntry);
+            Host.SaveSettings(Settings);
             TopazLog.Log("[Topaz] Master switch → " + (on ? "enabled" : "disabled"));
         }
 
@@ -401,7 +378,7 @@ namespace Topaz
                 // the new fonts, THEN drop the old ones (deferred in Tick) so no text — panel,
                 // overlay, or the incrementally-swept game text — is left on a destroyed material.
                 var oldFonts = availableFonts;
-                availableFonts = FontLoader.ScanFonts(_modEntry.Path);
+                availableFonts = FontLoader.ScanFonts(Host.Data, Host.Payload);
                 BuildUI();
                 ApplySelectedFont();
                 overlay?.ApplySettings(Settings);
@@ -561,7 +538,7 @@ namespace Topaz
             return best;
         }
 
-        private static void StopMod(UnityModManager.ModEntry modEntry)
+        private static void StopMod()
         {
             PrismBridge.Shutdown();          // drops claims and the debug window; safe with PrismLib absent
             SceneManager.sceneUnloaded -= OnSceneUnloaded;

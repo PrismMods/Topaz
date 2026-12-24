@@ -31,6 +31,14 @@ if [ "$1" = modlist ]; then
     exit
 fi
 
+# The PrismLib bootstrap sources Topaz/Util vendors must match PrismLib's (PRISMLIB_ROOT, default
+# ../PrismLib beside this repo; skipped when that checkout is absent).
+PRISMLIB_ROOT="${PRISMLIB_ROOT:-$(dirname "$0")/../PrismLib}"
+if [ -x "$PRISMLIB_ROOT/tools/check-vendored.sh" ]; then
+    "$PRISMLIB_ROOT/tools/check-vendored.sh" "$(dirname "$0")"/Topaz/Util/{PrismBootstrap,PrismModHost}.cs \
+        || { echo "FAIL: copy $PRISMLIB_ROOT/bootstrap/ over the STALE Topaz/Util files" >&2; exit 1; }
+fi
+
 VERSION="$1"
 REPO="PrismMods/Topaz"
 ZIP_NAME="Topaz.zip"

@@ -1,15 +1,36 @@
-﻿using UnityModManagerNet;
+﻿using System.Linq;
+using PrismLib.Bootstrap;
+using UnityEngine;
+using UnityModManagerNet;
 
 namespace Topaz
 {
-    // Mod entry point. UnityModManager calls Load when the game opens.
+    // Entry point of the UMM build: UnityModManager and Celestine call Load when the game opens.
+    // Both reload only a mod with an [EnableReloading] class (the menu's Reload Topaz button).
+    [EnableReloading]
     internal static class Startup
     {
         internal static void Load(UnityModManager.ModEntry modEntry) {
             // First, before anything names a PrismLib.UI type: one copy loads per session, so
             // bring every mod folder's copy up to the newest.
-            PrismLib.Bootstrap.PrismBootstrap.SyncUi();
-            MainClass.Setup(modEntry);
+            PrismBootstrap.SyncUi();
+            var host = PrismModHost.Umm(modEntry.Info.Id, modEntry.Info.Version, modEntry.Path);
+            host.Log = modEntry.Logger.Log;
+            host.Warning = modEntry.Logger.Warning;
+            host.Reload = () => ModReload.Request(modEntry);
+            host.OtherMods = () => UnityModManager.modEntries.Select(m => m?.Info?.Id);
+            host.ImportUserFiles();
+            MainClass.Setup(host);
+            modEntry.OnToggle = (_, on) => { MainClass.SetEnabled(on); return true; };
+            modEntry.OnGUI = _ =>
+            {
+                GUILayout.Label("Settings live in the in-game panel (Alt+T).");
+                if (GUILayout.Button("Open Settings Panel", GUILayout.ExpandWidth(false)))
+                    PrismBridge.OpenMenu();
+            };
+            modEntry.OnSaveGUI = _ => MainClass.PersistNow();
+            // Reload tears down through this.
+            modEntry.OnUnload = _ => { MainClass.Unload(); return true; };
         }
     }
 }

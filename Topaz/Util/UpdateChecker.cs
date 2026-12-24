@@ -7,7 +7,6 @@ using System.Threading;
 using Topaz.UI;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
-using UnityModManagerNet;
 
 namespace Topaz
 {
@@ -97,22 +96,21 @@ namespace Topaz
         private bool _tickLogged;
         private bool _watchdogLogged;
 
-        internal static void Begin(UnityModManager.ModEntry modEntry)
+        internal static void Begin()
         {
             if (_inst != null) return;
-            if (modEntry == null) { TopazLog.Log("Update check skipped: no mod entry"); return; }
 
             var go = new GameObject("TopazUpdateChecker");
             DontDestroyOnLoad(go);
             _inst = go.AddComponent<UpdateChecker>();
-            _inst._modPath = modEntry.Path;
+            _inst._modPath = MainClass.Host.Data;
             /* SemVer, not System.Version: the suffix on a prerelease ("1.3.4-b1") is what
                decides its channel, and System.Version can't even parse it. An unparsed
                current version leaves _currentKnown false, which suppresses the prompt rather
                than popping it at every launch. */
-            _inst._currentKnown = SemVer.TryParse(modEntry.Info.Version, out _inst._current);
+            _inst._currentKnown = SemVer.TryParse(MainClass.Version, out _inst._current);
             if (!_inst._currentKnown)
-                TopazLog.Log("Update check: unparseable current version '" + modEntry.Info.Version + "'");
+                TopazLog.Log("Update check: unparseable current version '" + MainClass.Version + "'");
 
             _inst.DetectInstalls();
             bool duplicate = _inst._modsDir != null && _inst._ummModsDir != null;

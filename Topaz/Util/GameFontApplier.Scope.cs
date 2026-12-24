@@ -105,20 +105,18 @@ namespace Topaz
 
         private static string[] BuildModRootPrefixes()
         {
-            var list = new List<string>();
+            // Always the sister mod: a loader lists only its own mods, and Sapphire may run on the other one.
+            var list = new List<string> { "Sapphire" };
             try
             {
-                foreach (var m in UnityModManagerNet.UnityModManager.modEntries)
+                foreach (string id in MainClass.Host.OtherMods())
                 {
-                    string id = m?.Info?.Id;
                     // ≥4 chars so a terse Id can't shadow ordinary scene-object names.
-                    if (string.IsNullOrEmpty(id) || id.Length < 4 || id == "Topaz") continue;
+                    if (string.IsNullOrEmpty(id) || id.Length < 4 || id == "Topaz" || id == "Sapphire") continue;
                     list.Add(id);
                 }
             }
-            catch { }
-            // Registry unreadable (UMMCompat quirk) → at least protect the sister mod.
-            if (list.Count == 0) list.Add("Sapphire");
+            catch { /* registry unreadable (a UMMCompat quirk) */ }
             return list.ToArray();
         }
 
@@ -157,7 +155,7 @@ namespace Topaz
             if (asm == _topazAsm || asm == _gameAsm) return false;
             var n = asm.GetName().Name;
             // Engine/runtime/mod-loader assemblies aren't "another mod's HUD".
-            if (n == "Assembly-CSharp-firstpass" || n == "UnityModManager" ||
+            if (n == "Assembly-CSharp-firstpass" || n == "UnityModManager" || n == "MelonLoader" ||
                 n == "mscorlib" || n == "netstandard" ||
                 n.StartsWith("UnityEngine") || n.StartsWith("Unity.") ||
                 n.StartsWith("System") || n.StartsWith("Mono.") ||
