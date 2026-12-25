@@ -178,7 +178,7 @@ The KeyLimiter, ChatterBlocker, and Ghost-key suppression all share a single pre
 
 **Ghost-key suppression** is collected at `Apply` time from the active hand preset's `GhostKeys` into `_ghosts: HashSet<KeyCode>`. It always applies, independent of the limiter and chatter toggles, so pressing a ghost key never registers as a tile hit. The postfix gate fires when any of `_active`, `_chatterActive`, or `_ghosts.Count > 0` is true.
 
-**Menu input block**: PrismLib's `InputGate` keeps keys, clicks and the wheel from the game while the menu is open and `BlockInputsWhileMenuOpen` is on. Autoplay is a registered bypass: the game drives an autoplay run through the same input pipeline, so blocking it starved the hit tracker (0 counts, `NaN%` accuracy).
+**Menu input block**: PrismLib's `InputGate` keeps keys, clicks and the wheel from the game while the menu or the position editor is open and `BlockInputsWhileMenuOpen` is on. Autoplay is a registered bypass: the game drives an autoplay run through the same input pipeline, so blocking it starved the hit tracker (0 counts, `NaN%` accuracy).
 
 **`RawReadExempt`**: Topaz's own pollers must keep seeing keys while the menu is open. KeyViewer's `PollKeys` (rain/counting) sets `KeyLimiter.RawReadExempt` in try/finally around its reads (main-thread-only plain bool), and key capture runs inside `InputGate.Exempt`. **Any new mod-side `Input` polling needs one of the two.**
 

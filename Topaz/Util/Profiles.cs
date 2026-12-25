@@ -161,7 +161,6 @@ namespace Topaz
                 s.TimingGraphResultsY = 0.5f;
                 s.TimingGraphResultsScale = 1.33563578f;
                 s.TimingGraphResultsRotation = 90f;
-                s.TimingGraphRangeMs = 50f;
                 s.TimingScaleAnchorY = 0.113749996f;
                 s.TimingGraphBuckets = 80;
                 s.TimingGraphBackground = false;

@@ -147,12 +147,14 @@ namespace Topaz.UI.Menu
             Percent(c, "Vertical position", () => S.TimingGraphY, v => S.TimingGraphY = v, UpHelp);
             Slider(c, "Width", 120f, 1200f, () => S.TimingGraphWidth, v => S.TimingGraphWidth = v, "0", 10f);
             Slider(c, "Height", 30f, 400f, () => S.TimingGraphHeight, v => S.TimingGraphHeight = v, "0", 5f);
-            Slider(c, "Range (ms, 0 = auto)", 0f, 300f, () => S.TimingGraphRangeMs, v => S.TimingGraphRangeMs = v, "0", 5f);
             Slider(c, "Rotation", 0f, 360f, () => S.TimingGraphRotation, v => S.TimingGraphRotation = v, "0", 1f);
             Whole(c, "Buckets", 4, 240, () => S.TimingGraphBuckets, v => S.TimingGraphBuckets = v,
                   "How many bars the graph is cut into: more bars are thinner and show finer detail.");
             Toggle(c, "Background", () => S.TimingGraphBackground, v => S.TimingGraphBackground = v,
                    "Draws a dark box behind the graph so it reads over bright levels.");
+            Toggle(c, "Suggest an offset", () => S.TimingGraphSuggestOffset, v => S.TimingGraphSuggestOffset = v,
+                   "Shows a small window when your hits run early or late. It shows only after a death, until you use it or click Ignore. Drag its title to move it.");
+            C.DangerButton(c, "Reset this level's offset", () => LevelOffset.SetLevel(0));
 
             var r = Card(b, "Results screen",
                 "Give the graph a second place to sit once the level is\n"

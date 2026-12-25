@@ -70,6 +70,24 @@ namespace Topaz
             Set(BestPrefix + key, (int)(t * 10000f + 0.5f));
         }
 
+        /* A level's own song offset correction (LevelOffset), in song ms. Kept in microseconds, so
+           what is left of a suggestion after applying it is really nothing. */
+        private const string OffsetPrefix = "O::";
+
+        public static double GetOffsetMs(string key)
+        {
+            return key == null ? 0.0 : Get(OffsetPrefix + key) / 1000.0;
+        }
+
+        public static void SetOffsetMs(string key, double ms)
+        {
+            if (key == null) return;
+            int us = (int)System.Math.Round(ms * 1000.0);
+            if (us != 0) { Set(OffsetPrefix + key, us); return; }
+            EnsureLoaded();
+            if (_data.Remove(OffsetPrefix + key)) Save();
+        }
+
         /* One-time carry-over when a level's key scheme changes (e.g. path-based ->
            content hash). Moves both the regular and full-attempt entries from oldKey
            to newKey, but never clobbers an existing newKey. No-op if oldKey is null,
@@ -82,6 +100,7 @@ namespace Topaz
             changed |= Move(oldKey, newKey);
             changed |= Move(FullPrefix + oldKey, FullPrefix + newKey);
             changed |= Move(BestPrefix + oldKey, BestPrefix + newKey);
+            changed |= Move(OffsetPrefix + oldKey, OffsetPrefix + newKey);
             if (changed) Save();
         }
 
@@ -93,10 +112,12 @@ namespace Topaz
             return true;
         }
 
+        // Attempts and bests. Offset corrections are not a count, so they stay.
         public static void ClearAll()
         {
             EnsureLoaded();
-            _data.Clear();
+            foreach (string key in new List<string>(_data.Keys))
+                if (!key.StartsWith(OffsetPrefix, System.StringComparison.Ordinal)) _data.Remove(key);
             Save();
         }
 

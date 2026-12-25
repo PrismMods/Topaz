@@ -18,6 +18,7 @@
 | `RDString.SetLocalizedFont(Text / TMP_Text / TextMesh)` | Postfix | `GameFontApplier.OnLocalizedFontSet` — re-applies our font right after the game stamps a language's own over it |
 | `PauseMenu.Show` / `PauseMenu.ShowSettingsMenu` | Postfix | `GameFontApplier.ApplyTo` + `RequestFullSweepSoon` (menu shows with no scene change); `Show` also sets `KeyViewer.PauseMenuOpen = true` |
 | `PauseMenu.Hide` | Postfix | Clears `KeyViewer.PauseMenuOpen` |
+| `scrConductor.StartMusic` | Prefix | `LevelOffset.OnMusicStart` — adds the level's saved offset correction to `addoffset` before the count-in, hit sounds and tiles are scheduled from it. Editor and custom levels reach it from `scnGame.Play`; official levels only at the first key press |
 | `scrController.LevelNameTextRestore` | Postfix | `ApplyLevelNameTransform()` — re-applies our scale/offset after the game restores canonical position |
 | `scrHitErrorMeter.UpdateLayout` | Postfix | `GameUiLayout.ApplyErrorMeter` — re-applies the meter position/scale override after the game's own layout pass |
 | `scrShowIfDebug.Update` | Pre+Post | Temporarily sets `RDC.auto = false` (if `HideAutoplayText \|\| HideAllUI`) to suppress the autoplay text; re-enables the real label while `GameUiEditor.IsActive` |

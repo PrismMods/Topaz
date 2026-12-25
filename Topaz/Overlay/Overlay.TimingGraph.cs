@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,11 +16,17 @@ namespace Topaz
        ResetScene — none of them fire on REACHING the results, so inLevel holds through them.
 
        Redrawn on each hit rather than per frame — the data only changes on a hit. Every
-       column is always drawn, empty ones as a thin stub, so the axis and the colour ramp
-       read even before a bucket has a hit in it. */
+       column is always drawn, empty ones as a thin stub, so the axis and the colours read
+       even before a bucket has a hit in it.
+
+       The axis ends at the game's counted window (HitOffsets.Windows) and each column takes
+       the colour of the judgement its offset earns there, so neither moves during a run. A
+       slow tile's window is wider than that in ms; its hits past the end pile into one extra
+       column on each side. Thin lines and ms numbers mark the windows. */
     public partial class Overlay
     {
-        private const float GraphMinRangeMs = 20f;
+        private const float GraphLabelDrop = 10f;   // label centre below the baseline; clears the graph rotated too
+        private const float GraphLabelGap = 17f;    // labels closer than this would overlap; the inner one hides
         private const float GraphStubHeight = 2f;   // an empty column still shows its colour
         private const int GraphMinBuckets = 4, GraphMaxBuckets = 240;
 
@@ -39,6 +46,12 @@ namespace Topaz
         private Image[] _graphBars;
         private Image _graphCentre;
         private Image _graphBg;
+        // Window marks, early side then late side of: counted, perfect, pure perfect, XPerfect.
+        private readonly Image[] _graphTicks = new Image[8];
+        private readonly TextMeshProUGUI[] _graphLabels = new TextMeshProUGUI[9];   // one per tick, then 0
+        private TimingWindows _graphTickWin;
+        private float _graphTickWidth = -1f;
+        private float _graphLabelRot = float.NaN;
 
         private void MakeTimingGraph()
         {
@@ -70,17 +83,50 @@ namespace Topaz
             _graphCentre.color = new Color(1f, 1f, 1f, 0.6f);
             _graphCentre.raycastTarget = false;
 
+            for (int i = 0; i < _graphTicks.Length; i++)
+            {
+                var t = new GameObject("Tick" + i, typeof(RectTransform));
+                t.transform.SetParent(root.transform, false);
+                var tr = (RectTransform)t.transform;
+                tr.pivot = new Vector2(0.5f, 0.5f);
+                tr.sizeDelta = new Vector2(1f, 0f);
+                _graphTicks[i] = t.AddComponent<Image>();
+                _graphTicks[i].color = new Color(1f, 1f, 1f, 0.3f);
+                _graphTicks[i].raycastTarget = false;
+            }
+
+            // Below the baseline, outside the graph, so no column covers them.
+            for (int i = 0; i < _graphLabels.Length; i++)
+            {
+                var l = new GameObject("TickLabel" + i, typeof(RectTransform));
+                l.transform.SetParent(root.transform, false);
+                var lr = (RectTransform)l.transform;
+                lr.pivot = new Vector2(0.5f, 0.5f);
+                lr.sizeDelta = Vector2.zero;
+                var txt = l.AddComponent<TextMeshProUGUI>();
+                txt.fontSize = 9f;   // "+25" and "+21" fit side by side on Strict at the default width
+                txt.color = new Color(1f, 1f, 1f, 0.85f);
+                txt.alignment = TextAlignmentOptions.Center;
+                txt.enableWordWrapping = false;
+                txt.overflowMode = TextOverflowModes.Overflow;
+                txt.raycastTarget = false;
+                AddShadow(l);
+                _graphLabels[i] = txt;
+            }
+            _graphLabels[8].text = "0";
+
             _graphCanvas.SetActive(false);
             BuildGraphBars(MainClass.Settings != null ? MainClass.Settings.TimingGraphBuckets : 60);
         }
 
-        /* The column pool, rebuilt whenever the bucket count changes. Bars are anchored to the
-           bottom edge with height set per redraw; the zero line is re-raised afterwards so it
-           always draws over them. */
+        /* The column pool, rebuilt whenever the bucket count changes: the buckets plus one
+           off-scale column at each end. Bars are anchored to the bottom edge with height set per
+           redraw; the zero line and window marks are re-raised afterwards so they always draw
+           over them. */
         private void BuildGraphBars(int count)
         {
             if (_graphRect == null) return;
-            count = Mathf.Clamp(count, GraphMinBuckets, GraphMaxBuckets);
+            count = Mathf.Clamp(count, GraphMinBuckets, GraphMaxBuckets) + 2;
 
             if (_graphBars != null)
                 foreach (var old in _graphBars)
@@ -102,7 +148,15 @@ namespace Topaz
                 _graphBars[i] = img;
             }
             if (_graphCentre != null) _graphCentre.transform.SetAsLastSibling();
+            foreach (var t in _graphTicks) if (t != null) t.transform.SetAsLastSibling();
+            foreach (var l in _graphLabels) if (l != null) l.transform.SetAsLastSibling();
+            _graphTickWidth = -1f;   // the columns moved: place the marks again
             RedrawTimingGraph();
+        }
+
+        internal void SetGraphFont(TMP_FontAsset font)
+        {
+            foreach (var l in _graphLabels) if (l != null) l.font = font;
         }
 
         internal void ApplyTimingGraph(Settings s)
@@ -116,7 +170,8 @@ namespace Topaz
             // no draw call at all, and the bars and zero line are unaffected.
             if (_graphBg != null) _graphBg.enabled = s.TimingGraphBackground;
             int want = Mathf.Clamp(s.TimingGraphBuckets, GraphMinBuckets, GraphMaxBuckets);
-            if (_graphBars == null || _graphBars.Length != want) BuildGraphBars(want);
+            _graphTickWidth = -1f;   // the width may have changed, and with it which labels fit
+            if (_graphBars == null || _graphBars.Length != want + 2) BuildGraphBars(want);
             else RedrawTimingGraph();
         }
 
@@ -149,6 +204,13 @@ namespace Topaz
             _graphRect.anchoredPosition = Vector2.zero;
             _graphRect.localScale = Vector3.one * sc;
             _graphRect.localRotation = Quaternion.Euler(0f, 0f, rot);
+            // The numbers stay upright however the graph is turned.
+            if (rot != _graphLabelRot)
+            {
+                _graphLabelRot = rot;
+                var upright = Quaternion.Euler(0f, 0f, -rot);
+                foreach (var l in _graphLabels) if (l != null) l.rectTransform.localRotation = upright;
+            }
         }
 
         /* Per frame, but only flips active state. Deliberately NOT gated on pause or on any
@@ -161,46 +223,49 @@ namespace Topaz
             bool show = _editMode || GraphPreview
                 || (s.ShowTimingGraph && s.ShowOverlay && inLevel
                     && !s.ActiveHideAllUI && !Settings.EditorSuppressed);
-            if (_graphCanvas.activeSelf == show) return;
-            _graphCanvas.SetActive(show);
-            RedrawTimingGraph();
+            if (_graphCanvas.activeSelf != show)
+            {
+                _graphCanvas.SetActive(show);
+                RedrawTimingGraph();
+            }
+            UpdateOffsetOffer(show && s.TimingGraphSuggestOffset && !_editMode && !GraphPreview);
         }
 
-        // ponytail: full rebucket every hit, O(hits) each — two plain passes over a float list, well
-        // under a millisecond at 5k tiles. If a 50k-tile level ever stutters, keep running bucket counts
-        // and only rebucket when the auto range actually changes.
+        // ponytail: full rebucket every hit, O(hits) each — one plain pass over a float list, well
+        // under a millisecond at 5k tiles. If a 50k-tile level ever stutters, keep running bucket
+        // counts instead: the axis no longer moves, so a hit only ever adds one to one column.
         private void RedrawTimingGraph()
         {
             if (_graphBars == null || !_graphCanvas.activeSelf) return;   // redrawn when next shown
-            var s = MainClass.Settings;
             int n = Offsets.Count;
 
-            // Symmetric axis. Auto fits the widest hit so nothing falls off the edge; a fixed
-            // range keeps graphs comparable from one play to the next.
-            float range = s != null && s.TimingGraphRangeMs > 0f ? s.TimingGraphRangeMs : AutoRange(n);
-            int buckets = _graphBars.Length;
+            // Columns 1..buckets split -range..+range evenly; 0 and buckets+1 hold everything past.
+            var win = Offsets.Windows;
+            float range = win.Counted;
+            int buckets = _graphBars.Length - 2;
             float width = 2f * range / buckets;
+            PlaceGraphTicks(win, range, width);
 
             float flip = Offsets.Flip;
-            if (_graphCounts == null || _graphCounts.Length != buckets) _graphCounts = new int[buckets];
+            int total = buckets + 2;
+            if (_graphCounts == null || _graphCounts.Length != total) _graphCounts = new int[total];
             var counts = _graphCounts;
-            Array.Clear(counts, 0, buckets);
+            Array.Clear(counts, 0, total);
             int max = 0;
             for (int i = 0; i < n; i++)
             {
-                int b = Mathf.FloorToInt((Offsets.RawMsAt(i) * flip + range) / width);
-                if (b < 0 || b >= buckets) continue;        // off-axis under a fixed range
+                int b = Mathf.Clamp(1 + Mathf.FloorToInt((Offsets.RawMsAt(i) * flip + range) / width), 0, total - 1);
                 if (++counts[b] > max) max = counts[b];
             }
 
             float h = _graphRect != null ? _graphRect.rect.height : 0f;
-            for (int b = 0; b < buckets; b++)
+            for (int b = 0; b < total; b++)
             {
                 var img = _graphBars[b];
-                float centre = -range + (b + 0.5f) * width;
+                float centre = -range + (b - 0.5f) * width;   // the end columns land just past the range
                 var col = Offsets.ColorAt(centre);
                 // Empty columns stay visible as a dim stub in their own colour, so the axis
-                // and ramp are always legible; filled ones scale to the tallest column.
+                // and its colours are always legible; filled ones scale to the tallest column.
                 bool empty = counts[b] == 0;
                 col.a *= empty ? 0.35f : 1f;
                 img.color = col;
@@ -212,17 +277,48 @@ namespace Topaz
         }
 
         private int[] _graphCounts;
+        internal int[] GraphCounts => _graphCounts;   // hits per column, end columns included (self-test)
 
-        private float AutoRange(int n)
+        /* A line at each window's edge, its signed ms under the baseline, and a 0 under the centre. Only moved when the windows or the
+           columns change, which during a run is never. A window the game has folded into the one
+           outside it (pure perfect into perfect on a fast speed trial) gets no mark, and a number
+           too close to the one outside it is left out. */
+        private void PlaceGraphTicks(TimingWindows win, float range, float width)
         {
-            float widest = 0f;
-            for (int i = 0; i < n; i++)
+            if (width == _graphTickWidth && win.Same(_graphTickWin)) return;
+            _graphTickWin = win;
+            _graphTickWidth = width;
+
+            int total = _graphBars.Length;
+            float pxPerMs = _graphRect.sizeDelta.x / (total * width);
+            float lastMs = float.MaxValue, lastLabelMs = float.MaxValue;
+            for (int k = 0; k < 4; k++)
             {
-                float a = Mathf.Abs(Offsets.RawMsAt(i));
-                if (a > widest) widest = a;
+                float ms = k == 0 ? win.Counted : k == 1 ? win.Perfect : k == 2 ? win.Pure : win.XPerfect;
+                bool tick = ms > 0f && ms < lastMs;
+                bool label = tick && Mathf.Min(lastLabelMs - ms, ms) * pxPerMs >= GraphLabelGap;   // ms: room from the 0
+                if (tick) lastMs = ms;
+                if (label) lastLabelMs = ms;
+                for (int side = 0; side < 2; side++)
+                {
+                    int i = k * 2 + side;
+                    _graphTicks[i].enabled = tick;
+                    _graphLabels[i].enabled = label;
+                    if (!tick) continue;
+                    float x = (1f + ((side == 0 ? -ms : ms) + range) / width) / total;
+                    var tr = _graphTicks[i].rectTransform;
+                    tr.anchorMin = new Vector2(x, 0f);
+                    tr.anchorMax = new Vector2(x, 1f);
+                    tr.anchoredPosition = Vector2.zero;
+                    var lr = _graphLabels[i].rectTransform;
+                    lr.anchorMin = lr.anchorMax = new Vector2(x, 0f);
+                    lr.anchoredPosition = new Vector2(0f, -GraphLabelDrop);
+                    if (label) _graphLabels[i].text = (side == 0 ? "-" : "+") + Mathf.RoundToInt(ms);
+                }
             }
-            // Round up to a tidy 10ms so the axis doesn't twitch by a millisecond every hit.
-            return Mathf.Max(GraphMinRangeMs, Mathf.Ceil(widest / 10f) * 10f);
+            var zr = _graphLabels[8].rectTransform;
+            zr.anchorMin = zr.anchorMax = new Vector2(0.5f, 0f);
+            zr.anchoredPosition = new Vector2(0f, -GraphLabelDrop);
         }
     }
 }

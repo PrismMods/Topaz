@@ -19,6 +19,12 @@ namespace Topaz
         private readonly double[] _sum = new double[Margins.Count];
         private readonly int[] _num = new int[Margins.Count];
 
+        /* What the offset suggestion reads: the player's own judged hits only (a stray early press, a
+           miss or autoplay says nothing about the offset), each with the input offset it was made under, so changing that
+           mid-run does not count twice. Offsets belong to an audio device; a new one starts over. */
+        private readonly List<(float Ms, float Input)> _judged = new List<(float, float)>(512);
+        private string _device;
+
         internal int Count { get { return _ms.Count; } }
         internal bool HasLast { get; private set; }
         internal float LastRawMs { get; private set; }
@@ -26,6 +32,7 @@ namespace Topaz
         internal void Clear()
         {
             _ms.Clear();
+            _judged.Clear();
             Array.Clear(_sum, 0, _sum.Length);
             Array.Clear(_num, 0, _num.Length);
             HasLast = false;
@@ -41,6 +48,24 @@ namespace Topaz
             LastRawMs = ms;
             HasLast = true;
             _statsDirty = true;
+
+            if (RDC.auto || margin == Margins.TooEarly || margin == Margins.TooLate) return;
+            string device = LevelOffset.Device;
+            if (device != _device) { _judged.Clear(); _device = device; }
+            _judged.Add((ms, LevelOffset.InputMs));
+        }
+
+        /* Real ms to add to the offset so these hits would have been centred, on top of what has
+           been applied since they were made. False when there is nothing worth suggesting. */
+        internal bool TrySuggest(out float ms)
+        {
+            ms = 0f;
+            if (_judged.Count < OffsetSuggestion.MinHits || LevelOffset.Device != _device) return false;
+            float flip = Flip, input = LevelOffset.InputMs, applied = input + LevelOffset.PendingMs;
+            var errors = new float[_judged.Count];
+            for (int i = 0; i < errors.Length; i++) errors[i] = _judged[i].Ms * flip + _judged[i].Input - applied;
+            return OffsetSuggestion.TryCorrection(errors, out ms)
+                && Mathf.RoundToInt(input + ms) != Mathf.RoundToInt(input);
         }
 
         // Oriented so negative reads as early and positive as late.
@@ -55,7 +80,19 @@ namespace Topaz
 
         private bool _statsDirty = true;
         private float _flip = 1f;
-        private readonly List<KeyValuePair<float, Color>> _stops = new List<KeyValuePair<float, Color>>();
+        private TimingWindows _win;
+        // Indexed zone * 2 + (late ? 1 : 0), zones as TimingWindows.Blend numbers them.
+        private static readonly HitMargin[] ZoneMargins =
+        {
+            Margins.XPerfect, Margins.XPerfect, Margins.PerfectMinus, Margins.PerfectPlus,
+            Margins.EarlyPerfect, Margins.LatePerfect, Margins.VeryEarly, Margins.VeryLate,
+            Margins.TooEarly, Margins.TooLate,
+        };
+        private readonly Color[] _zoneColors = new Color[ZoneMargins.Length];
+
+        /* The windows the graph's axis and every colour are built on. Read from the game, never
+           from the hits, so neither moves while a run fills in. */
+        internal TimingWindows Windows { get { Rebuild(); return _win; } }
 
         private void Rebuild()
         {
@@ -78,35 +115,37 @@ namespace Topaz
             if (earlyN > 0 && lateN > 0)
                 _flip = (earlySum / earlyN) > (lateSum / lateN) ? -1f : 1f;
 
-            /* Gradient stops: each margin's colour placed at the mean offset of the hits that
-               earned it. Self-calibrating — the real thresholds move with Difficulty and each
-               floor's marginScale, so anything hardcoded would be wrong on half the levels. */
-            _stops.Clear();
-            for (int mi = 0; mi < _sum.Length; mi++)
-            {
-                if (_num[mi] == 0) continue;
-                _stops.Add(new KeyValuePair<float, Color>(
-                    (float)(_sum[mi] / _num[mi]) * _flip, Overlay.MarginColorFor((HitMargin)mi)));
-            }
-            _stops.Sort((a, b) => a.Key.CompareTo(b.Key));
+            _win = CurrentWindows();
+            for (int i = 0; i < _zoneColors.Length; i++)
+                _zoneColors[i] = Overlay.MarginColorFor(ZoneMargins[i]);
         }
 
-        // Colour for a point on the oriented ms axis: lerp between the two nearest stops,
-        // clamped to the ends. Falls back to white until any hit has been seen.
+        // Difficulty, speed trial and pitch as the game has them now; Normal at 1x when one is missing.
+        private static TimingWindows CurrentWindows()
+        {
+            int difficulty = 1;
+            float trial = 1f, pitch = 1f;
+            try
+            {
+                var d = GameCompat.Get(null, "difficulty", typeof(GCS));
+                if (d != null) difficulty = Convert.ToInt32(d);
+                var t = GameCompat.Get(null, "currentSpeedTrial", typeof(GCS));
+                if (t != null) trial = Convert.ToSingle(t);
+                var c = scrConductor.instance;
+                if (c != null && c.song != null) pitch = c.song.pitch;
+            }
+            catch { }
+            return TimingWindows.For(difficulty, trial, pitch, Margins.SplitPerfect);
+        }
+
+        /* Colour for a point on the oriented ms axis: a gradient through the judgement colours,
+           pinned to the game's minimum windows so it never moves with the hits. */
         internal Color ColorAt(float ms)
         {
             Rebuild();
-            if (_stops.Count == 0) return Color.white;
-            if (_stops.Count == 1 || ms <= _stops[0].Key) return _stops[0].Value;
-            if (ms >= _stops[_stops.Count - 1].Key) return _stops[_stops.Count - 1].Value;
-            for (int i = 1; i < _stops.Count; i++)
-            {
-                if (ms > _stops[i].Key) continue;
-                float a = _stops[i - 1].Key, b = _stops[i].Key;
-                float t = b > a ? (ms - a) / (b - a) : 0f;
-                return Color.Lerp(_stops[i - 1].Value, _stops[i].Value, t);
-            }
-            return _stops[_stops.Count - 1].Value;
+            int late = ms > 0f ? 1 : 0;
+            _win.Blend(ms, out int a, out int b, out float t);
+            return Color.Lerp(_zoneColors[a * 2 + late], _zoneColors[b * 2 + late], t);
         }
 
         /* The hit's angular offset, computed exactly as scrController.UpdateHitErrorMeter

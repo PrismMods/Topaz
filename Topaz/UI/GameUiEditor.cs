@@ -187,7 +187,7 @@ namespace Topaz.UI
             }
 
             BuildLayer();
-            EditorPanel.Rebuild();
+            EditorPanel.Sync();
         }
 
         // Apart, so that closing nothing never loads Facet.
@@ -371,13 +371,13 @@ namespace Topaz.UI
                 var o = GameUiLayout.GetOverride(t.Key, create: false);
                 bool had = o != null;
                 float ox = had ? o.OffX : 0f, oy = had ? o.OffY : 0f, scl = had ? o.Scale : 1f;
-                float rot = had ? o.Rotation : 0f;
+                float rot = had ? o.Rotation : 0f, wide = had ? o.CanvasWidth : 0f;
                 int al = had ? o.Align : -1;
                 return () =>
                 {
                     if (!had) { GameUiLayout.RemoveOverride(t.Key); return; }
                     var r = GameUiLayout.GetOverride(t.Key, create: true);
-                    r.OffX = ox; r.OffY = oy; r.Scale = scl; r.Align = al; r.Rotation = rot;
+                    r.OffX = ox; r.OffY = oy; r.Scale = scl; r.Align = al; r.Rotation = rot; r.CanvasWidth = wide;
                     GameUiLayout.ApplyOne(t.Key);
                 };
             };

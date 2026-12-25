@@ -91,6 +91,8 @@ namespace Topaz
             // autoplay drives hits and for our own key viewer / rebind pollers.
             PrismLib.UI.Toolkit.InputGate.AddBypass(() => { try { return RDC.auto; } catch { return false; } });
             PrismLib.UI.Toolkit.InputGate.AddExemption(() => KeyLimiter.RawReadExempt);
+            PrismLib.UI.Toolkit.InputGate.AddMouseExemption(UI.LocHandle.PointerTaken);
+            PrismLib.UI.Toolkit.InputGate.Block("topaz.offset", UI.OffsetCard.TakesMouse);
             // Patch at the same early point as always when the master switch is on; a
             // master-off launch stays fully hands-off until the rail switch flips.
             if (Settings.ModEnabled) PatchAllOnce();
@@ -171,6 +173,15 @@ namespace Topaz
         private static bool _noSizes;
         [MethodImpl(MethodImplOptions.NoInlining)] private static void InstallSizes() => PrismLib.UI.Toolkit.WindowSizes.EnsureInstalled("Topaz", GatePatch);
         [MethodImpl(MethodImplOptions.NoInlining)] private static void UninstallSizes() => PrismLib.UI.Toolkit.WindowSizes.Uninstalled("Topaz");
+        // The same for the loading screen.
+        private static bool _noBar;
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void TickBar()
+        {
+            PrismLib.UI.Toolkit.LoadBar.EnsureInstalled("Topaz", GatePatch);
+            PrismLib.UI.Toolkit.LoadBar.Tick();
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void UninstallBar() => PrismLib.UI.Toolkit.LoadBar.Uninstalled("Topaz");
 
         // The game's mouse-button reads are engine calls Harmony cannot patch here, so the gate
         // redirects their callers: each call becomes InputGate's gated equivalent.
@@ -232,6 +243,7 @@ namespace Topaz
                 PrismLib.UI.Toolkit.InputGate.EnsureInstalled("Topaz", GatePatch);
                 PrismLib.UI.Toolkit.FontFix.EnsureInstalled("Topaz", GatePatch);
                 if (!_noSizes) { try { InstallSizes(); } catch (Exception) { _noSizes = true; } }
+                if (!_noBar) { try { TickBar(); } catch (Exception) { _noBar = true; } }
             }
             FontPacks.Tick();
             if (_forceReloadPending) { _forceReloadPending = false; DoForceReload(); }
@@ -318,6 +330,7 @@ namespace Topaz
             PrismLib.UI.Toolkit.InputGate.Uninstalled("Topaz");
             PrismLib.UI.Toolkit.FontFix.Uninstalled("Topaz");
             if (!_noSizes) { try { UninstallSizes(); } catch (Exception) { _noSizes = true; } }
+            if (!_noBar) { try { UninstallBar(); } catch (Exception) { _noBar = true; } }
             _patched = false;
             if (overlay != null)
             {

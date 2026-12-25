@@ -158,9 +158,9 @@ namespace Topaz.UI
     // normalized-anchor writes with edge/center snapping. Optional extras (GameUiEditor):
     // corner-grip / scroll-wheel scaling, right-click reset, dimmed inactive-target handles.
     internal class LocHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
-        IScrollHandler, IPointerClickHandler, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
+        IPointerClickHandler, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
     {
-        // Shared with EditorPanel's list: the element its fields edit, and the one under the pointer in either.
+        // The element EditorPanel's fields edit, and the one under the pointer.
         internal static LocHandle Selected, Hovered;
 
         public string Label;             // an English key
@@ -212,6 +212,7 @@ namespace Topaz.UI
             Group.interactable = show;
             if (!show) return;
             if (Selected == this && !_dragging) NudgeKeys();
+            if (Hovered == this) Wheel();
 
             // SSO canvases share the screen-pixel world space; both canvases use the same
             // scaler config so a single scaleFactor converts to editor-canvas units.
@@ -432,8 +433,8 @@ namespace Topaz.UI
             DragBy?.Invoke(delta);
         }
 
-        private static bool ShiftHeld() =>
-            Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        internal static bool ShiftHeld() => PrismLib.UI.Toolkit.InputGate.Exempt(() =>
+            Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
 
         // Returns the adjustment that aligns the rect [lo..hi] with its nearest snap line
         // on one screen axis, or 0 when none is within `snap`.
@@ -463,13 +464,28 @@ namespace Topaz.UI
             UICore.OnSettingsChanged?.Invoke();
         }
 
-        public void OnScroll(PointerEventData e)
+        // Read here, not sent by uGUI: the gate keeps the wheel from that too.
+        private void Wheel()
         {
-            if (Mathf.Approximately(e.scrollDelta.y, 0f)) return;
-            if (SetScale == null || GetScale == null) return;
+            if (SetScale == null || GetScale == null || OverCard) return;
+            float y = PrismLib.UI.Toolkit.InputGate.Exempt(() => Input.mouseScrollDelta.y);
+            if (Mathf.Approximately(y, 0f)) return;
             EditorUndo.Capture(this);
-            SetScale(GetScale() * (1f + 0.1f * Mathf.Sign(e.scrollDelta.y)));
+            SetScale(GetScale() * (1f + 0.1f * Mathf.Sign(y)));
         }
+
+        /* Clicks pass the shut gate for a handle under the pointer, and from a press on one until the button
+           is let go, wherever the drag goes: a grip or the knob can leave the handle. MainClass registers it. */
+        private static bool _pressed;
+
+        internal static bool PointerTaken()
+        {
+            if (_pressed)
+                _pressed = Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButtonUp(0) || Input.GetMouseButtonUp(1);
+            return _pressed || Hovered != null && !OverCard;
+        }
+
+        private static bool OverCard => PrismLib.UI.Toolkit.Ui.PointerOverWindow(Input.mousePosition);
 
         public void OnPointerClick(PointerEventData e)
         {
@@ -480,6 +496,7 @@ namespace Topaz.UI
         {
             EditorPanel.Commit();   // a half-typed value belongs to the element it was typed for
             Selected = this;
+            _pressed = true;
         }
 
         public void OnPointerEnter(PointerEventData e) => Hovered = this;
@@ -541,9 +558,9 @@ namespace Topaz.UI
             UICore.OnSettingsChanged?.Invoke();
         }
 
-        /* The editor leaves game input open (the gate would take Shift and the wheel from the handles),
-           so an arrow would also walk the level-select planet. GameUiEditor holds the gate with this
-           while an element is picked and an arrow is down or just released, and at no other time. */
+        /* With "Block game inputs while menu is open" off the game keeps its input, and an arrow would also
+           walk the level-select planet. GameUiEditor holds the gate with this while an element is picked and
+           an arrow is down or just released. */
         private static int _arrowFrame = -1;
         private static bool _arrowHeld;
 
@@ -660,7 +677,7 @@ namespace Topaz.UI
             float now = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
             // Screen Y is up and rotation reads clockwise, hence the negated sweep.
             float value = _startRotation - (now - _startPointerAngle);
-            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            if (LocHandle.ShiftHeld())
                 value = Mathf.Round(value / 15f) * 15f;
             Owner.SetRotation(value);
         }

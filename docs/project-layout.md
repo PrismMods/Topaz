@@ -35,7 +35,7 @@ Topaz/
 │   ├── UIBuilder.cs          The uGUI pieces the popups and editors are built from (+ UIBuilder.Handlers.cs: hover, click)
 │   ├── LocationEditor.cs     The position editor's overlay targets, and LocHandle (drag, scale, rotate, snapping) with its undo
 │   ├── GameUiEditor.cs       The on-screen position editor: its layers, and the game HUD's handles
-│   ├── EditorPanel.cs        The editor's Facet card: element list, typed place/size/rotation, reset, undo, done
+│   ├── EditorPanel.cs        The editor's Facet card: the picked element's name, typed place/size/rotation, reset, undo, done
 │   ├── UpdatePopup.cs        "Update available" popup, a plain notice, DuplicateInstallPopup (Mods/ vs UMMMods/ resolution)
 │   └── Pages/                KeyTokens (key names), PageMisc (the update status texts)
 └── Util/

@@ -132,6 +132,31 @@ namespace Topaz.UI
             return t;
         }
 
+        /* Buttons side by side, centred in parent, each as wide as its label needs. Adds them to
+           `made` when given; returns the row's width. */
+        internal static float ButtonRow(Transform parent, float bottom, System.Collections.Generic.List<GameObject> made,
+            params (string label, Action onClick)[] defs)
+        {
+            const float gap = 12f;
+            float totalW = 0f;
+            var widths = new float[defs.Length];
+            for (int i = 0; i < defs.Length; i++)
+            {
+                widths[i] = 60f + defs[i].label.Length * 8f;
+                totalW += widths[i];
+            }
+            totalW += gap * (defs.Length - 1);
+
+            float x = -totalW / 2f;
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var go = MakeButton(parent, defs[i].label, x + widths[i] / 2f, widths[i], bottom, defs[i].onClick);
+                if (made != null) made.Add(go);
+                x += widths[i] + gap;
+            }
+            return totalW;
+        }
+
         internal static GameObject MakeButton(Transform parent, string label,
             float centerX, float width, float bottom, Action onClick)
         {
@@ -257,24 +282,7 @@ namespace Topaz.UI
             foreach (var b in _buttons)
                 if (b != null) UnityEngine.Object.Destroy(b);
             _buttons.Clear();
-
-            const float gap = 12f;
-            float totalW = 0f;
-            var widths = new float[defs.Length];
-            for (int i = 0; i < defs.Length; i++)
-            {
-                widths[i] = 60f + defs[i].label.Length * 8f;
-                totalW += widths[i];
-            }
-            totalW += gap * (defs.Length - 1);
-
-            float x = -totalW / 2f;
-            for (int i = 0; i < defs.Length; i++)
-            {
-                float center = x + widths[i] / 2f;
-                _buttons.Add(UpdatePopup.MakeButton(_panel.transform, defs[i].label, center, widths[i], 16f, defs[i].onClick));
-                x += widths[i] + gap;
-            }
+            UpdatePopup.ButtonRow(_panel.transform, 16f, _buttons, defs);
         }
 
         public static void Close()

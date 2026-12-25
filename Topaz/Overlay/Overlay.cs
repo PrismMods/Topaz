@@ -253,6 +253,7 @@ namespace Topaz
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             SceneManager.activeSceneChanged -= OnActiveSceneChanged;
             if (Instance == this) Instance = null;
+            CloseOffer();
         }
 
         private void OnSceneUnloaded(Scene _)

@@ -15,7 +15,10 @@ namespace Topaz
             ("kv-shim", KvShim),
             ("layout-nudge", LayoutNudge),
             ("planet-colors", PlanetColorsTest),
-            ("editor-rings", EditorRings),   // last: it leaves the game in the editor
+            ("timing-graph", TimingGraph),
+            ("offset-pause", OffsetPaused),
+            ("editor-rings", EditorRings),   // from here on the game is in the editor
+            ("offset", SuggestedOffset),
         };
 
         private static IEnumerator Harness()

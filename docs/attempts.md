@@ -32,7 +32,8 @@ scrController.ResetCustomLevel(isRestart)  [coroutine]
 | `Get(key)` | `int` | Returns stored count for key, or 0 if not found |
 | `Set(key, value)` | `void` | Stores count and immediately writes the file |
 | `GetFull(key)` / `SetFull(key, value)` | `int` / `void` | Full-attempt counterpart — same file, key prefixed `F::` (level names/paths never start with that) |
-| `ClearAll()` | `void` | Empties all stored counts (regular + full) and overwrites the file |
+| `GetOffsetMs(key)` / `SetOffsetMs(key, ms)` | `double` / `void` | The level's own song-offset correction (`LevelOffset`) — same file, key prefixed `O::`, stored in whole microseconds; 0 removes the line |
+| `ClearAll()` | `void` | Empties all stored counts (regular + full) and overwrites the file; `O::` offset corrections stay |
 
 Loads lazily on first call. `Get`/`Set` are no-ops when `key` is null (handles the between-scenes window).
 

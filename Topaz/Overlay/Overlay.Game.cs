@@ -278,6 +278,7 @@ namespace Topaz
             if (xScoreValue != null)    xScoreValue.font    = vf;
             if (hitErrorLabel != null)  hitErrorLabel.font  = lf;
             if (hitErrorValue != null)  hitErrorValue.font  = vf;
+            SetGraphFont(vf);
             if (bpmLabel != null)       bpmLabel.font       = lf;
             if (bpmValue != null)       bpmValue.font       = vf;
             if (tileBpmLabel != null)       tileBpmLabel.font       = lf;

@@ -80,6 +80,7 @@
         <Reference Include="UnityEngine.AudioModule"><HintPath>$(AdofaiManaged)/UnityEngine.AudioModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.CoreModule"><HintPath>$(AdofaiManaged)/UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(AdofaiManaged)/UnityEngine.ImageConversionModule.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="UnityEngine.ScreenCaptureModule"><HintPath>$(AdofaiManaged)/UnityEngine.ScreenCaptureModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(AdofaiManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(AdofaiManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.InputModule"><HintPath>$(AdofaiManaged)/UnityEngine.InputModule.dll</HintPath><Private>False</Private></Reference>

@@ -58,6 +58,9 @@ namespace Topaz
         // Hide this element (every game HUD element now renders through Topaz's wrapper, so
         // a CanvasGroup on the wrapper hides it + its shadow without fighting game show/hide).
         public bool Hidden = false;
+        // Width of the HUD canvas OffX was made for (HudWidth): 0 = saved before this was kept,
+        // below 0 = just made. Only the autoplay label uses it.
+        public float CanvasWidth;
     }
 
     public class Settings
@@ -94,6 +97,10 @@ namespace Topaz
         public float TimingGraphResultsRotation = 0f;
         public float TimingGraphMoveTime = 0.45f;   // seconds for that slide
         public bool TimingGraphBackground = true;
+        public bool TimingGraphSuggestOffset = true;   // the window that offers to fix the offset
+        // That window's top left corner, as a share of the screen from the bottom left; dragging it moves it.
+        public float OffsetWindowX = 0.02f;
+        public float OffsetWindowY = 0.6f;
 
         /* Custom detailed results: Topaz draws each results field as its own placeable
            element instead of the game's single text block. Entries are created lazily, so an
@@ -126,7 +133,6 @@ namespace Topaz
             ResultsFields.Add(made);
             return made;
         }
-        public float TimingGraphRangeMs = 0f;
         // Fixed column count, always all drawn (empty ones as a stub). Even is fine: zero then
         // falls on a column boundary, giving an equal number of early and late columns.
         public int TimingGraphBuckets = 60;

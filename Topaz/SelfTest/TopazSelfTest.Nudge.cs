@@ -19,10 +19,10 @@ namespace Topaz
             Check("layout-nudge.handle", h != null);
             if (h != null)
             {
-                // Picking an element must not shut the game-input gate: only a held arrow does.
+                // The game's input is shut out as it is while the menu is open.
                 LocHandle.Selected = h;
                 yield return null;
-                Check("layout-nudge.gate-open", !PrismLib.UI.Toolkit.InputGate.Blocking);
+                Check("layout-nudge.gate", PrismLib.UI.Toolkit.InputGate.Blocking == (UICore.Settings.BlockInputsWhileMenuOpen && !RDC.auto));
                 Vector2 before = h.ScreenCenter();
                 h.Nudge(new Vector2(1f, -1f));
                 yield return null;

@@ -1,46 +1,29 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Topaz.UI
 {
-    /* The card beside GameUiEditor's handles: the layers, every element of the open layer (so one that
-       overlaps another, or sits off the screen, can still be picked) and the picked one's exact place.
-       Apart from the editor, which MainClass also closes where no Facet is loaded.
-       Measures are Celestine's: controls 31 high with text of 13, rows 34 high and 2 apart. */
+    /* The card beside GameUiEditor's handles: the layers, and the exact place of the element picked on
+       the screen. Apart from the editor, which MainClass also closes where no Facet is loaded. */
     internal static class EditorPanel
     {
-        private const float Width = 300f, ListHeight = 360f;   // ten rows
+        private const float Width = 264f;
         // Fills stand Edge inside the card, and all text on the left starts Inset further in.
-        private const float Edge = 10f, Inset = 10f, ControlHeight = 31f, RowHeight = 34f, Gap = 2f;
+        private const float Edge = 8f, Inset = 8f, ControlHeight = 28f, Gap = 2f;
         private const float In = 0.22f, Out = 0.16f, Rise = 0.04f;   // Celestine's window motion
 
         private static Facet.Surface _surface, _leaving;   // _leaving: closed, still fading out
-        private static VisualElement _card, _list;
-        private static Label _offNote;   // under the list while an element in it is switched off
-        private const string OffHelp = "Switched off in Topaz's settings. Turn it on there to move it.";
+        private static VisualElement _card;
+        private static Label _name;   // the picked element's
+        private static string _named;
         // The card's corner in panel points, kept for the session once the player has moved it.
         private static Vector2? _at;
-        private static readonly List<Row> _rows = new List<Row>();
-
-        private sealed class Row
-        {
-            public LocHandle Handle;
-            public Button Button;
-            public Label Name, Note;
-            public bool? Shown, Selected;
-        }
 
         private static readonly Facet.Look Quiet = new Facet.Look
         {
             Text = Facet.Role.TextMuted, HoverText = Facet.Role.Text, HoverBg = Facet.Role.Row,
             SelectedBg = Facet.Role.RowHover, SelectedText = Facet.Role.Text, FocusBorder = Facet.Role.Focus,
-        };
-        private static readonly Facet.Look Entry = new Facet.Look
-        {
-            Text = Facet.Role.Text, HoverBg = Facet.Role.Row, SelectedBg = Facet.Role.RowHover, FocusBorder = Facet.Role.Focus,
-            DisabledOpacity = 1f,   // an element that is off is told by its grey name
         };
 
         internal static void Open()
@@ -50,9 +33,9 @@ namespace Topaz.UI
             _surface = new Facet.Surface(host, "topaz.positions", Facet.Layer.Window);
             if (_surface.Root == null) return;
             PrismLib.UI.Toolkit.FocusRing.PointerBlurs(_surface.Root);   // a click leaves no outline; Tab still shows one
-            // The wheel scales a handle and Shift locks a drag, so the game's input stays open. Escape hides the card:
-            // that ends the editor, and the game must not open its pause menu on the same press.
-            _surface.BlocksGameInput = false;
+            // As the menu does. The handles read Shift, the wheel and the arrows past the gate themselves (LocHandle).
+            // Escape hides the card: that ends the editor, and the game must not open its pause menu on the same press.
+            _surface.BlocksGameInput = Menu.TopazMenu.Shell.Adapter.BlockInput;
             _surface.Hidden += () => { Facet.Input.HoldThisFrame(); GameUiEditor.Close(); };
 
             _card = Facet.Ui.Card(_surface.Root);
@@ -70,17 +53,11 @@ namespace Topaz.UI
 
             Header();
             Layers();
-            _list = Facet.Ui.Scroll(_card);
-            _list.style.flexGrow = 0f;
-            _list.style.maxHeight = ListHeight;
-            // In sight, not only a tooltip: a row that is off takes no pointer, so its own tooltip may never show.
-            _offNote = Small("Greyed-out elements are switched off in Topaz's settings. Turn them on there to move them.");
-            _offNote.style.display = DisplayStyle.None;
             Fields();
             Hint();
-            Rebuild();
+            Sync();
             Facet.Ui.Every(_card, 50, Sync);
-            Move(_surface, _card, true);
+            Move(_surface, _card, true, s => _surface == s, null);
         }
 
         internal static void Close()
@@ -88,23 +65,23 @@ namespace Topaz.UI
             var s = _surface;
             var card = _card;
             _surface = null;
-            _card = _list = null;
-            _offNote = null;
-            _rows.Clear();
+            _card = null;
+            _name = null;
             if (s == null) return;
             s.Visible = false;
             _leaving = s;
-            Move(s, card, false);
+            Move(s, card, false, x => _leaving == x, Leave);
         }
 
         // Up into place as it fades in, back down as it goes. Like the Prism windows' (SuiteMotion, internal there).
-        private static void Move(Facet.Surface s, VisualElement card, bool show)
+        // still: whether s is what its owner shows, or lets go; left: once it is out of sight.
+        internal static void Move(Facet.Surface s, VisualElement card, bool show, Func<Facet.Surface, bool> still, Action left)
         {
             var root = s.Root;
             int ms = Mathf.RoundToInt((show ? In : Out) * 1000f * Facet.Anim.Speed);
-            if (ms <= 0 || root?.panel == null) { if (!show) Leave(); return; }
+            if (ms <= 0 || root?.panel == null) { left?.Invoke(); return; }
             root.style.display = DisplayStyle.Flex;   // a hidden surface is off already
-            Func<bool> current = () => (show ? _surface : _leaving) == s;
+            Func<bool> current = () => still(s);
             Action<VisualElement, float> at = (e, t) =>
             {
                 if (!current()) return;   // closed while still opening
@@ -118,7 +95,7 @@ namespace Topaz.UI
             {
                 if (!current()) return;
                 var move = root.experimental.animation.Start(0f, 1f, ms, at);
-                if (!show) move.OnCompleted(() => { if (current()) Leave(); });
+                if (left != null) move.OnCompleted(() => { if (current()) left(); });
             });
         }
 
@@ -139,7 +116,7 @@ namespace Topaz.UI
         {
             var head = Facet.Ui.Row(_card);
             head.style.marginBottom = Edge;
-            var title = Facet.Ui.Text(head, "Edit Positions", 16f);
+            var title = Facet.Ui.Text(head, "Edit Positions", 14f);
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.flexGrow = 1f;
             title.style.height = ControlHeight;
@@ -180,7 +157,7 @@ namespace Topaz.UI
             Control(done, 12f);
         }
 
-        private static void Control(Button b, float pad)
+        internal static void Control(Button b, float pad)
         {
             b.style.height = ControlHeight;
             b.style.fontSize = 13f;
@@ -206,11 +183,10 @@ namespace Topaz.UI
 
         private static void Fields()
         {
-            var line = Facet.Ui.Box(_card);
-            line.style.height = 1f;
-            line.style.marginTop = Edge - Gap;   // the last row keeps its Gap
-            line.style.marginBottom = Edge;
-            line.style.backgroundColor = new Color(1f, 1f, 1f, 0.06f);
+            _name = Facet.Ui.Text(_card, "");
+            _named = null;
+            _name.style.paddingLeft = Inset;
+            _name.style.marginBottom = 2f * Gap;
 
             // The element's middle, as a share of the screen from its bottom left: 50 and 50 is dead centre.
             const string where = "Where the element's middle is, as a share of the screen. 50% and 50% is the centre.";
@@ -285,62 +261,15 @@ namespace Topaz.UI
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void BarImpl(VisualElement row) => PrismLib.UI.Toolkit.SuiteRows.DressRow(row, Menu.TopazMenu.Bars());
 
-        /// The open layer's elements afresh, after GameUiEditor has made their handles.
-        internal static void Rebuild()
+        // What is picked, as the handles say; something is always picked while anything shows.
+        internal static void Sync()
         {
-            if (_list == null) return;
-            _rows.Clear();
-            _list.Clear();
-            foreach (var h in GameUiEditor.Handles)
-            {
-                var row = new Row { Handle = h };
-                var b = row.Button = Facet.Ui.Btn(_list, "", () => LocHandle.Selected = row.Handle);
-                b.name = "positions-" + h.Label;
-                Facet.Paint.Look(b, Entry);
-                b.style.flexDirection = FlexDirection.Row;
-                b.style.alignItems = Align.Center;
-                Control(b, Inset - 1f);
-                b.style.height = RowHeight;
-                b.style.flexShrink = 0f;
-                b.style.marginBottom = Gap;
-                var name = row.Name = Facet.Ui.Text(b, h.Label);
-                name.pickingMode = PickingMode.Ignore;
-                name.style.flexGrow = 1f;
-                name.style.flexShrink = 1f;
-                name.style.unityTextAlign = TextAnchor.MiddleLeft;
-                row.Note = Facet.Ui.Muted(b, "Off");
-                row.Note.pickingMode = PickingMode.Ignore;
-                Facet.Events.On(b, (PointerEnterEvent _) => LocHandle.Hovered = row.Handle);
-                Facet.Events.On(b, (PointerLeaveEvent _) => { if (LocHandle.Hovered == row.Handle) LocHandle.Hovered = null; });
-                _rows.Add(row);
-            }
-            Sync();
-        }
-
-        // What is on screen and which is picked, as the handles say; something is always picked while anything shows.
-        private static void Sync()
-        {
+            if (_name == null) return;
             if (LocHandle.Selected == null || !LocHandle.Selected.Shown)
-                LocHandle.Selected = _rows.Find(r => r.Handle != null && r.Handle.Shown)?.Handle;
-            foreach (var r in _rows)
-            {
-                bool shown = r.Handle != null && r.Handle.Shown, selected = shown && LocHandle.Selected == r.Handle;
-                if (r.Shown != shown)
-                {
-                    r.Shown = shown;
-                    Facet.Paint.Enable(r.Button, shown);
-                    Facet.Paint.Fg(r.Name, shown ? Facet.Role.Text : Facet.Role.TextMuted);
-                    r.Note.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
-                    Facet.Words.Tip(r.Button, shown ? null : OffHelp);
-                }
-                if (r.Selected != selected)
-                {
-                    r.Selected = selected;
-                    Facet.Paint.Select(r.Button, selected);
-                    if (selected) ((ScrollView)_list).ScrollTo(r.Button);
-                }
-            }
-            if (_offNote != null) _offNote.style.display = _rows.Exists(r => r.Shown == false) ? DisplayStyle.Flex : DisplayStyle.None;
+                LocHandle.Selected = GameUiEditor.Handles.Find(h => h != null && h.Shown);
+            string name = LocHandle.Selected?.Label ?? "";
+            if (_named == name) return;
+            Facet.Words.Label(_name, _named = name);
         }
 
         // Left of the middle until moved, and always with its title in reach.

@@ -339,7 +339,7 @@ namespace Topaz
         }
 
         /* Last hit's timing offset. Sign is oriented by HitOffsets (negative = early), and the
-           colour comes from the same data-derived ramp the graph uses, so the number and the
+           colour comes from the same fixed windows the graph uses, so the number and the
            bar agree. */
         private void RefreshHitError()
         {
