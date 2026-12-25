@@ -150,7 +150,7 @@ namespace Topaz
             foreach (var o in s.GameUiOverrides)
                 if (o != null && o.Key == key) return o;
             if (!create) return null;
-            var n = new GameUiOverride { Key = key };
+            var n = new GameUiOverride { Key = key, CanvasWidth = -1f };
             s.GameUiOverrides.Add(n);
             return n;
         }
@@ -176,6 +176,7 @@ namespace Topaz
             o.Rotation = d.Rotation;
             o.Align = d.Align; // reset alignment too (autoplay default is Center, not inherit)
             o.Hidden = false; // reset un-hides
+            o.CanvasWidth = d.CanvasWidth;
             ApplyOne(key);
         }
 
@@ -226,8 +227,17 @@ namespace Topaz
             _applyFrameB = Time.frameCount + 30;
         }
 
+        private static int _screenW, _screenH;
+
         internal static void Tick()
         {
+            // Another window shape is another canvas width: centres and the autoplay label's place change.
+            if (Screen.width != _screenW || Screen.height != _screenH)
+            {
+                _screenW = Screen.width;
+                _screenH = Screen.height;
+                RequestApplySoon();
+            }
             if (_applyFrameA > 0 && Time.frameCount >= _applyFrameA) { _applyFrameA = -1; Reapply(); }
             if (_applyFrameB > 0 && Time.frameCount >= _applyFrameB) { _applyFrameB = -1; Reapply(); }
             TickAutoplayContent();
@@ -251,6 +261,7 @@ namespace Topaz
                 _autoplayReapplyFrame = -1;
                 _inAutoplayReapply = true;
                 ApplyOne("autoplay");
+                if (RefitAutoplay()) ApplyOne("autoplay");
                 _inAutoplayReapply = false;
             }
 
@@ -260,6 +271,25 @@ namespace Topaz
             if (txt.text == _autoplayText) return;
             _autoplayText = txt.text;
             _autoplayReapplyFrame = Time.frameCount + 1;
+        }
+
+        /* The label hangs from the canvas's left edge, so after a window change its offset no longer
+           puts it where it was made to be (centred at 16:10, 128 px too far left at 2560x1440). Only on
+           settled geometry, once ApplyAlign has placed the label: its middle is measured from there. */
+        private static bool RefitAutoplay()
+        {
+            var o = GetOverride("autoplay", create: false);
+            var txt = ResolveAutoplayText();
+            RectTransform w;
+            AlignState st;
+            if (o == null || txt == null || !MainClass.FeaturesOn
+                || !_wrappers.TryGetValue("autoplay", out w) || w == null || w.rect.width < 1f
+                || !_alignOrig.TryGetValue("autoplay", out st) || !ReferenceEquals(st.Txt, txt) || st.PosAlign < 0) return false;
+            var trt = txt.rectTransform;
+            float centre = trt.anchoredPosition.x + (0.5f - trt.pivot.x) * AnchorWidth("autoplay", txt, trt);
+            float was = o.OffX;
+            o.OffX = HudWidth.Refit(was, centre, ref o.CanvasWidth, w.rect.width);
+            return o.OffX != was;
         }
 
         // Cached autoplay-label Text. GetComponentInChildren is a per-frame tree walk, so
