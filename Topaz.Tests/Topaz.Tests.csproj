@@ -18,5 +18,8 @@
         <Compile Include="../Topaz/Util/ReleaseAsset.cs" />
         <Compile Include="../Topaz/Util/LevelSweepGate.cs" />
         <Compile Include="../Topaz/Util/GameJudgements.Rules.cs" />
+        <Compile Include="../Topaz/Util/TimingWindows.cs" />
+        <Compile Include="../Topaz/Util/OffsetSuggestion.cs" />
+        <Compile Include="../Topaz/Util/HudWidth.cs" />
     </ItemGroup>
 </Project>
