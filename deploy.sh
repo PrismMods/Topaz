@@ -33,7 +33,7 @@ fi
 # ../PrismLib beside this repo; skipped when that checkout is absent).
 PRISMLIB_ROOT="${PRISMLIB_ROOT:-$(dirname "$0")/../PrismLib}"
 if [ -x "$PRISMLIB_ROOT/tools/check-vendored.sh" ]; then
-    "$PRISMLIB_ROOT/tools/check-vendored.sh" "$(dirname "$0")"/Topaz/Util/{PrismBootstrap,PrismModHost}.cs \
+    "$PRISMLIB_ROOT/tools/check-vendored.sh" "$(dirname "$0")"/Topaz/Util/{PrismBootstrap,PrismSettingRows,PrismShortcut,PrismModHost}.cs \
         || { echo "FAIL: copy $PRISMLIB_ROOT/bootstrap/ over the STALE Topaz/Util files" >&2; exit 1; }
 fi
 

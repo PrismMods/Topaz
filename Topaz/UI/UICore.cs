@@ -40,10 +40,9 @@ namespace Topaz.UI
 
         public static void HandleUpdate()
         {
-            // Alt+T, with the Prism chords (Alt+P settings, Alt+D debug). Through PrismBridge's
-            // MacKeys wrappers: Unity drops letters while Option is held on macOS.
-            bool alt = PrismBridge.KeyHeld(KeyCode.LeftAlt) || PrismBridge.KeyHeld(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
-            if (PrismBridge.KeyDown(KeyCode.T) && alt) PrismBridge.ToggleMenu();
+            // Alt+T, with the Prism chords (Alt+P settings, Alt+D debug), until the player chooses another.
+            bool menu = PrismBridge.MenuKey.Pressed();
+            if (menu && !PrismLib.Bootstrap.PrismSettingRows.Capturing) PrismBridge.ToggleMenu();
         }
     }
 }

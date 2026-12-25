@@ -150,7 +150,7 @@ namespace Topaz.UI.Menu
             public override Facet.Bind<bool> Master => Facet.Bind.To(() => S.ModEnabled, MainClass.SetMasterEnabled);
             public override string MasterLabel => "Mod enabled";
             public override bool HubCentred => true;
-            public override string HotkeyText => "Alt+T";
+            public override string HotkeyText => PrismBridge.MenuKey.Shown;
             public override bool CanEditLayout => true;
             public override void OpenLayoutEditor() => LocationEditor.Open();
             public override bool LayoutEditorShowing => GameUiEditor.IsActive;

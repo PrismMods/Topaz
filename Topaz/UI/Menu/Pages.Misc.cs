@@ -27,7 +27,15 @@ namespace Topaz.UI.Menu
             Facet.Words.Tip(shell.ScaleRow(c, "UI scale", Bind(() => S.UiScale, UICore.ApplyScale), 0.5f, 2f, 0.05f).Root,
                             "Makes this menu bigger or smaller. Press Apply to use the size you picked.");
             // Once the Settings page's only rows.
-            C.Info(c, "Hotkey", () => "Alt+T", (Action<Facet.ControlOptions>)(o => o.Tooltip = "The keys that open and close this menu."));
+            // PrismLib keeps the choice; without it the shortcut is Alt+T.
+            if (PrismBridge.Available)
+                C.Key(c, "Hotkey", Bind(() => PrismBridge.MenuKey.Shown, _ => { }), o =>
+                {
+                    o.Tooltip = PrismBridge.MenuKeyTip;
+                    o.Capture = PrismLib.Bootstrap.PrismSettingRows.Capturer(() => PrismBridge.MenuKey.Shown, v => PrismBridge.ChooseMenuKey((string)v), true);
+                    o.CancelCapture = PrismLib.Bootstrap.PrismSettingRows.Cancel;
+                });
+            else C.Info(c, "Hotkey", () => PrismBridge.MenuKey.Shown, (Action<Facet.ControlOptions>)(o => o.Tooltip = "The keys that open and close this menu."));
             if (PrismBridge.Available) shell.PrismLinkRow(c, PrismBridge.ToggleSettings, () => PrismBridge.Available);
 
             c = Card(p, "Accent");

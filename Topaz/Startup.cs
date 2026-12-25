@@ -24,7 +24,7 @@ namespace Topaz
             modEntry.OnToggle = (_, on) => { MainClass.SetEnabled(on); return true; };
             modEntry.OnGUI = _ =>
             {
-                GUILayout.Label("Settings live in the in-game panel (Alt+T).");
+                GUILayout.Label("Settings live in the in-game panel (" + PrismBridge.MenuKey.Shown + ").");
                 if (GUILayout.Button("Open Settings Panel", GUILayout.ExpandWidth(false)))
                     PrismBridge.OpenMenu();
             };

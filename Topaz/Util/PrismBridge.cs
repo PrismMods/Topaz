@@ -61,6 +61,7 @@ namespace Topaz
             // first frame and its report would otherwise go nowhere.
             PrismLib.UI.Toolkit.Ui.Log = m => TopazLog.Log("[prism] " + m);
             PrismLib.Keys.KeyName = i => ((KeyCode)i).ToString();
+            // PrismLib puts the player's own choice in place of any of these.
             me.BindKey("SettingsPanel", (int)KeyCode.T, PrismLib.KeyMods.Alt, "Open the settings panel");
             me.BindKey("DebugPanel", (int)KeyCode.D, PrismLib.KeyMods.Alt, "Open the debug panel");
             me.BindKey("SettingsPanelPrism", (int)KeyCode.P, PrismLib.KeyMods.Alt, "Open the Prism settings panel");
@@ -70,7 +71,29 @@ namespace Topaz
             TakeDebugClaim(me);
             me.AddLog("log", () => TopazLog.ReadTail(200000).Split('\n'), TopazLog.LogPath, TopazLog.Clear);
             me.AddFields("Player", PlayerFields);
+            me.DescribeSettings(new[] { new PrismLib.SettingEntry {
+                Id = MenuSlot, Kind = PrismLib.SettingKind.Shortcut, Label = "Topaz menu", Page = "Shortcuts",
+                Tooltip = MenuKeyTip,
+                Keywords = new[] { "shortcut", "hotkey", "key", "keybind" }, Get = () => MenuKey.Text, Set = v => ChooseMenuKey((string)v),
+            } });
         }
+
+        // ── shortcuts ────────────────────────────────────────────────────────
+
+        private const string MenuSlot = "keys.Topaz.SettingsPanel";
+        internal const string MenuKeyTip = "The keys that open and close this menu. Click, then press a key together with Ctrl, Alt or Cmd, or one of F1 to F15.";
+        internal static readonly PrismLib.Bootstrap.PrismShortcut MenuKey = Shortcut("Alt+T", MenuSlot);
+        private static readonly PrismLib.Bootstrap.PrismShortcut SettingsKey = Shortcut("Alt+P", "keys.SettingsPanelPrism"), DebugKey = Shortcut("Alt+D", "keys.DebugPanel");
+        private static PrismLib.Bootstrap.PrismShortcut Shortcut(string preset, string slot)
+            => new PrismLib.Bootstrap.PrismShortcut(preset, () => Available ? Chosen(slot) : null);
+        [MethodImpl(MethodImplOptions.NoInlining)] private static string Chosen(string slot) => PrismLib.Config.Get(slot);
+
+        // Keys.Choose is newer than a PrismLib another mod may have loaded: there the shortcut stays as it is.
+        internal static void ChooseMenuKey(string chord)
+        {
+            if (Available) try { Choose(MenuSlot, chord); } catch (Exception e) { TopazLog.Log("[prism] shortcut not changed: " + e.Message); }
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void Choose(string slot, string chord) => PrismLib.Keys.Choose(slot, chord);
 
         // Opaque on purpose — see the class comment. Cast at use, never in the field type.
         private static string _version = "";
@@ -143,13 +166,14 @@ namespace Topaz
         // PrismLib's animation duration and smooth scrolling -> every Facet window. Each copy is newer than a
         // PrismLib or PrismLib.UI another mod may have loaded, so each has its own guard: a miss stops only that
         // copy for the session (an old PrismLib without AnimDuration must not stop the smooth copy).
-        private static bool _animGone, _smoothGone, _sizesGone;
+        private static bool _animGone, _smoothGone, _sizesGone, _loadGone;
         internal static void TickAnim()
         {
             if (!Available) return;
             if (!_animGone) { try { SetAnim(AnimMs()); } catch (Exception) { _animGone = true; } }
             if (!_smoothGone) { try { SetSmooth(SmoothOn(SmoothRaw())); } catch (Exception) { _smoothGone = true; } }
             if (!_sizesGone) { try { CopySizes(); } catch (Exception) { _sizesGone = true; } }
+            if (!_loadGone) { try { CopyLoading(); } catch (Exception) { _loadGone = true; } }
         }
         [MethodImpl(MethodImplOptions.NoInlining)] private static int AnimMs() => PrismLib.Prism.AnimDuration;
         [MethodImpl(MethodImplOptions.NoInlining)] private static void SetAnim(int ms) => PrismLib.UI.Toolkit.Anim.Duration = ms;
@@ -162,6 +186,12 @@ namespace Topaz
         {
             PrismLib.UI.Toolkit.WindowSizes.List = PrismLib.Config.Get(PrismLib.Prism.WindowSizesKey);
             PrismLib.UI.Toolkit.WindowSizes.Ratio = PrismLib.Config.Get(PrismLib.Prism.WindowRatioKey);
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CopyLoading()
+        {
+            PrismLib.UI.Toolkit.LoadBar.Logo = PrismLib.Prism.LoadingLogo;
+            PrismLib.UI.Toolkit.LoadBar.Bar = PrismLib.Prism.LoadingBar;
         }
         // PrismLib's rule: off only for a trimmed "0" or "false" (any case); missing, empty or anything else is on,
         // so not Config.GetBool, which reads garbage as off.
@@ -177,13 +207,13 @@ namespace Topaz
             PrismLib.UI.Toolkit.FpsCounter.Tick(Available && FpsShown());
             TickAnim();
 
-            /* Alt+D (debug) and Alt+P (Prism settings), the same in every Prism mod. Alt is the Prism
-               modifier: the game and its editor use Ctrl chords (Ctrl+S saves the level), never Alt.
-               Read before any early return: on macOS the letter's edge comes from KeyDown's
-               per-frame poll, because Unity drops letters while Option is held. */
-            bool alt = KeyHeld(KeyCode.LeftAlt) || KeyHeld(KeyCode.RightAlt) || Input.GetKey(KeyCode.AltGr);
-            bool pDown = KeyDown(KeyCode.P), dDown = KeyDown(KeyCode.D);
-            TickCapture();
+            /* Alt+D (debug) and Alt+P (Prism settings) until the player chooses others, the same in
+               every Prism mod. Alt is the Prism modifier: the game and its editor use Ctrl chords
+               (Ctrl+S saves the level), never Alt. Read before any early return: on macOS the
+               letter's edge comes from a per-frame poll, because Unity drops letters while Option
+               is held. */
+            bool settings = SettingsKey.Pressed(), debug = DebugKey.Pressed();
+            PrismLib.Bootstrap.PrismSettingRows.Tick();
             TickStore();
             if (_menuUp) MenuDoor(TickMenuImpl);
             // The wheel has to be polled: this game's input module does not forward it to UI
@@ -221,11 +251,12 @@ namespace Topaz
             // by another door. Staggered so the two builds never land on the same frame.
             else if (_settings == null && Available && Time.frameCount > 420) BuildSettings();
             // Alt+P: every Prism mod's settings, drawn from the schema they describe.
-            if (alt && pDown) ToggleSettings();
-            if (_settings != null) _settings.Tick();
             // A capture in progress owns the keyboard: do not also open a window with it.
-            if (_capture != null) return;
-            if (alt && dDown) ToggleDebug();
+            bool capturing = PrismLib.Bootstrap.PrismSettingRows.Capturing;
+            if (settings && !capturing) ToggleSettings();
+            if (_settings != null) _settings.Tick();
+            if (capturing) return;
+            if (debug) ToggleDebug();
             if (_debug != null) _debug.Tick();
         }
 
@@ -246,17 +277,11 @@ namespace Topaz
            older copy may be the one loaded; that falls back to Input, where a Mac has only the
            Ctrl+Shift chords. */
         private static bool _noMacKeys;
-        internal static bool KeyDown(KeyCode k)
-        {
-            if (!_noMacKeys) try { return MacKeyDown(k); } catch (Exception) { _noMacKeys = true; }
-            return Input.GetKeyDown(k);
-        }
         internal static bool KeyHeld(KeyCode k)
         {
             if (!_noMacKeys) try { return MacKeyHeld(k); } catch (Exception) { _noMacKeys = true; }
             return Input.GetKey(k);
         }
-        [MethodImpl(MethodImplOptions.NoInlining)] private static bool MacKeyDown(KeyCode k) => MacKeys.Down(k);
         [MethodImpl(MethodImplOptions.NoInlining)] private static bool MacKeyHeld(KeyCode k) => MacKeys.Held(k);
 
         internal static void ToggleDebug()
@@ -275,28 +300,6 @@ namespace Topaz
                 if (_debug != null) _debug.Toggle();
             }
             catch (Exception e) { TopazLog.Log("[prism] debug window FAILED: " + e); }
-        }
-
-        private static Action<string> _capture;
-
-        /* Keybind capture: the next key pressed wins, Escape cancels. Polled here rather than read
-           from a UI Toolkit event because Tab, the arrows and Escape are all worth binding and all
-           get eaten as navigation inside a panel. */
-        private static void TickCapture()
-        {
-            if (_capture == null) return;
-            if (!Input.anyKeyDown) return;
-            foreach (KeyCode k in Enum.GetValues(typeof(KeyCode)))
-            {
-                if (!Input.GetKeyDown(k)) continue;
-                if (k >= KeyCode.Mouse0 && k <= KeyCode.Mouse6) continue;
-                var done = _capture;
-                _capture = null;
-                // Escape cancelled the capture; it must not also close the window this frame.
-                if (k == KeyCode.Escape) PrismLib.UI.Toolkit.Ui.ConsumeEscape();
-                done(k == KeyCode.Escape ? null : k.ToString());
-                return;
-            }
         }
 
         /* Window geometry outlives the session. A flat key=value file beside the mod's own data,
@@ -463,50 +466,7 @@ namespace Topaz
            PrismLib.UI not referencing PrismLib.dll, and it is worth paying: the UI half ships with
            the mod and has to work when the other one never installed. */
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static IEnumerable<SettingRow> SettingRows()
-        {
-            var outp = new List<SettingRow>();
-            foreach (var kv in PrismLib.Settings.Search(""))
-            {
-                var e = kv.Value;
-                outp.Add(new SettingRow
-                {
-                    Owner = kv.Key, Page = e.Page, Group = e.Group, Label = e.Label, Tooltip = e.Tooltip,
-                    Kind = Kind(e.Kind), Get = e.Get, Set = e.Set,
-                    Capture = e.Kind == PrismLib.SettingKind.Key ? Capturer(e) : null,
-                    Min = (float)e.Min, Max = (float)e.Max,
-                    Options = e.Options, ActionLabel = e.ActionLabel,
-                });
-            }
-            return outp;
-        }
-
-        /* Hands the panel a way to start a capture without either side knowing how the other
-           works: the panel calls this, we poll raw input, the mod's own setter takes the result,
-           and the callback tells the row what to display. */
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static Action<Action<string>> Capturer(PrismLib.SettingEntry e)
-            => done => _capture = name =>
-            {
-                if (name != null && e.Set != null) e.Set(name);
-                done(e.Get != null ? Convert.ToString(e.Get()) : name);
-            };
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static SettingControl Kind(PrismLib.SettingKind k)
-        {
-            switch (k)
-            {
-                case PrismLib.SettingKind.Int:    return SettingControl.Int;
-                case PrismLib.SettingKind.Float:  return SettingControl.Float;
-                case PrismLib.SettingKind.Enum:   return SettingControl.Choice;
-                case PrismLib.SettingKind.Text:   return SettingControl.Text;
-                case PrismLib.SettingKind.Action: return SettingControl.Action;
-                case PrismLib.SettingKind.Colour: return SettingControl.Colour;
-                case PrismLib.SettingKind.Key:    return SettingControl.Key;
-                default:                          return SettingControl.Bool;
-            }
-        }
+        private static IEnumerable<SettingRow> SettingRows() => PrismLib.Bootstrap.PrismSettingRows.Rows();
 
         private static IEnumerable<DebugTab> DebugTabs()
         {
@@ -689,6 +649,7 @@ namespace Topaz
             if (_debug != null) { _debug.Dispose(); _debug = null; }
             if (_settings != null) { _settings.Dispose(); _settings = null; }
             if (_menuUp) { MenuDoor(DisposeMenuImpl); _menuUp = false; }
+            PrismLib.Bootstrap.PrismSettingRows.Cancel();
             if (!Available) return;
             Available = false;
             ReleasePrism();
@@ -702,6 +663,7 @@ namespace Topaz
                 _debugClaim = null; _ownsDebug = false;
                 PrismLib.Claims.ReleaseAll("Topaz");
                 PrismLib.Keys.Unregister("Topaz");
+                PrismLib.Settings.Unregister("Topaz");
                 PrismLib.Diagnostics.ToggleRequested -= ToggleDebug;
                 PrismLib.Diagnostics.Unregister("Topaz");
             }
