@@ -10,6 +10,7 @@
         <AssemblyName>Topaz</AssemblyName>
         <RootNamespace>Topaz</RootNamespace>
         <Deterministic>true</Deterministic>
+        <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap> <!-- keeps the build machine's folders out of the DLL -->
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <OutputPath>bin/$(Configuration)/</OutputPath>
         <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
