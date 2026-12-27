@@ -69,6 +69,7 @@ namespace Topaz
         {
             if (names.Length == 0) names = Groups.Select(g => g.Name).ToArray();
             File.WriteAllText(LogPath, "MODE topaz " + MainClass.Version + " groups=" + string.Join(",", names) + "\n");
+            try { KeepPlayData(); } catch (Exception e) { Check("harness.play-data-kept", false, e.Message); }
             TopazLog.Log("[selftest] running " + string.Join(",", names));
             yield return new WaitForSecondsRealtime(1f);
             foreach (string name in names)
@@ -81,6 +82,35 @@ namespace Topaz
             TopazLog.Log("[selftest] DONE pass=" + _pass + " fail=" + _fail);
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+
+        /* The player's play data as the run finds it, copied to selftest-keep/: Topaz's counts and the Stats
+           mod's folder (Stats records the editor plays below as the player's). tools/rig-topaz.sh post puts
+           the copy back, and only while "session" still is TopazLog.txt's first line: a later game starts
+           that log afresh, and what the player did in it must stay. */
+        private static void KeepPlayData()
+        {
+            string keep = Path.Combine(MainClass.ModPath, "selftest-keep"), tmp = keep + ".tmp";
+            foreach (string old in new[] { keep, tmp }) if (Directory.Exists(old)) Directory.Delete(old, true);
+            string game = Path.GetFullPath(Path.Combine(MainClass.ModPath, "..", ".."));
+            Copy(MainClass.ModPath, Path.Combine(tmp, "Topaz"), f => f == "keycounts.txt" || f == "TopazAttempts.txt");
+            Copy(Path.Combine(game, "PrismStats"), Path.Combine(tmp, "PrismStats"), f => !f.StartsWith("frames"));
+            File.WriteAllText(Path.Combine(tmp, "session"),
+                File.ReadLines(Path.Combine(MainClass.ModPath, "TopazLog.txt")).First() + "\n");
+            Directory.Move(tmp, keep); // whole or not there: post takes a file the copy lacks for the run's own
+        }
+
+        private static void Copy(string from, string to, Func<string, bool> wanted)
+        {
+            Directory.CreateDirectory(to);
+            if (!Directory.Exists(from)) return;
+            foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                string name = file.Substring(from.Length + 1);
+                if (!wanted(name)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(to, name)));
+                File.Copy(file, Path.Combine(to, name));
+            }
         }
 
         // Steps a group by hand so an exception anywhere in it, nested iterators included, becomes

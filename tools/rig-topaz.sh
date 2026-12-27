@@ -4,7 +4,9 @@
 #   rig-topaz.sh post <dir>  restore changed files, remove the run's outputs, report the rest
 # TOPAZ_DIR overrides the game's Topaz folder (for the script's own test); the running-game check
 # is then skipped unless TOPAZ_GAME names a process to stand in for the game.
-# Play stats (keycounts.txt, TopazAttempts.txt, a KeyViewerLayout.json that existed before) are never restored.
+# Play data (keycounts.txt, TopazAttempts.txt, a KeyViewerLayout.json that existed before) is never restored
+# from pre's copies: the player may have played since. The counts and the Stats mod's folder go back only
+# from the copy a self-test made when it started (selftest-keep/), and only if no game ran after it.
 set -euo pipefail
 
 TD="${TOPAZ_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/A Dance of Fire and Ice/UMMMods/Topaz}"
@@ -23,6 +25,21 @@ files()
 {
     (cd "$TD" && find . -type f ! -name '*.dll' ! -name '*.cache' ! -name '*.log' \
         ! -name 'TopazLog*.txt' ! -path './Resources/*' ) | sed 's|^\./||' | sort
+}
+
+# put_back <copy> <live> <name> <find tests...>: makes the live files the tests pick equal to the copy.
+# A file that differs goes back as copied; one the copy lacks was made by the run. What the run left is
+# moved to <dir>/play-data-after-run/<name>, never deleted. Adds to $put.
+put_back()
+{
+    local from=$1 to=$2 after="$dir/play-data-after-run/$3" f; shift 3
+    [ -d "$to" ] || return 0
+    while IFS= read -r f; do
+        if [ -f "$from/$f" ] && [ -f "$to/$f" ] && [ "$(sum_of "$from/$f")" = "$(sum_of "$to/$f")" ]; then continue; fi
+        if [ -f "$to/$f" ]; then mkdir -p "$after/$(dirname "$f")"; mv "$to/$f" "$after/$f"; fi
+        if [ -f "$from/$f" ]; then mkdir -p "$to/$(dirname "$f")"; cp -p "$from/$f" "$to/$f"; fi
+        put=$((put + 1))
+    done < <({ (cd "$from" && find . -type f); (cd "$to" && find . "$@" -type f); } | sed 's|^\./||' | sort -u)
 }
 
 case "$cmd" in
@@ -44,6 +61,20 @@ post)
     fi
     [ -f "$dir/topaz.md5" ] || { echo "rig-topaz: no $dir/topaz.md5; run pre first" >&2; exit 2; }
     restored=0; removed=0; unexpected=0
+    # The copy holds the first line of the TopazLog.txt it was made under, and Topaz starts that log
+    # afresh in every game: the two differ once another game has run, and then its play data stays.
+    keep="$TD/selftest-keep"
+    if [ -f "$keep/session" ]; then
+        if [ "$(head -1 "$TD/TopazLog.txt" 2> /dev/null)" = "$(cat "$keep/session")" ]; then
+            put=0
+            put_back "$keep/Topaz" "$TD" Topaz -maxdepth 1 '(' -name keycounts.txt -o -name TopazAttempts.txt ')'
+            put_back "$keep/PrismStats" "$TD/../../PrismStats" PrismStats ! -path './frames/*'
+            echo "topaz: play data put back, $put files (as the run left them: $dir/play-data-after-run)"
+        else
+            echo "topaz: play data left as is: a game ran after the self-test"
+        fi
+    fi
+    rm -rf "${keep:?}" "${keep:?}.tmp"
     while IFS= read -r line; do
         sum=${line%% *}; f=${line#* }
         case "$f" in keycounts.txt|TopazAttempts.txt|KeyViewerLayout.json) continue ;; esac
