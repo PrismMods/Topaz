@@ -8,7 +8,7 @@ using ML::MelonLoader.Utils;
 using PrismLib.Bootstrap;
 
 // release.sh stamps the version. HarmonyDontPatchAll: Topaz patches itself, and MelonLoader would patch it all again.
-[assembly: MelonInfo(typeof(Topaz.LoaderMl), "Topaz", "1.4.1", "PrismMods", "https://github.com/PrismMods/Topaz")]
+[assembly: MelonInfo(typeof(Topaz.LoaderMl), "Topaz", "1.5.0", "PrismMods", "https://github.com/PrismMods/Topaz")]
 [assembly: MelonGame("7th Beat Games", "A Dance of Fire and Ice")]
 [assembly: HarmonyDontPatchAll]
 
