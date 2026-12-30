@@ -442,3 +442,6 @@ lib/Facet.*.dll
 
 # Fetched by release-linux.sh
 lib/linux/
+
+# Agent rules, kept locally
+/agents/
